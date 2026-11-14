@@ -1,0 +1,19 @@
+Third-party data used in this repository
+
+RepliQA (data/repliqa/)
+  Source:   https://huggingface.co/datasets/ServiceNow/repliqa
+  Revision: bc880adc948fd3a70d5f8b2b3a1d1ee90d820dbd
+  Split:    repliqa_4
+  Authors:  ServiceNow Research (Monteiro et al., "RepLiQA: A Question-Answering
+            Dataset for Benchmarking LLMs on Unseen Reference Content", 2024)
+  License:  Creative Commons Attribution 4.0 International (CC BY 4.0)
+            https://creativecommons.org/licenses/by/4.0/
+
+  Changes made: the Parquet file was split into documents.jsonl.gz (one row per
+  document) and questions.jsonl.gz (one row per question). Documents were
+  deduplicated, fields were renamed, and questions got an `answerable` flag and an
+  `evidence` field (null when the answer is "The answer is not found in the
+  document."). The text itself is unchanged. Rebuild with `uv run fetch-data`.
+
+  data/repliqa/sample/kieamfzj.pdf is one unmodified source PDF from the same split,
+  kept so the parsing topics have a real PDF to work on. Other PDFs are not used.

@@ -1,0 +1,36 @@
+import MDXComponents from '@theme-original/MDXComponents';
+import type {ComponentProps} from 'react';
+import Model from '@site/src/components/Model';
+import {Highlight, Underline, Circle, Box, StrikeThrough} from '@site/src/components/Annotation';
+import Aside from '@site/src/components/Aside';
+import Note from '@site/src/components/Note';
+import Figure from '@site/src/components/Figure';
+import StepFigure from '@site/src/components/StepFigure';
+import Annotated from '@site/src/components/Annotated';
+
+function H1({children, ...props}: ComponentProps<'h1'>) {
+  return (
+    <h1 {...props}>
+      <Underline color="blue" animate animationDuration={700}>
+        {children}
+      </Underline>
+    </h1>
+  );
+}
+
+// Components registered here are available in every page without an import.
+export default {
+  ...MDXComponents,
+  h1: H1,
+  Model,
+  Highlight,
+  Underline,
+  Circle,
+  Box,
+  StrikeThrough,
+  Aside,
+  Note,
+  Figure,
+  StepFigure,
+  Annotated,
+};

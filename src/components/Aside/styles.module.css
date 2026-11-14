@@ -1,0 +1,92 @@
+.aside {
+  counter-increment: aside;
+}
+
+/* Numbered superscript marker in the text flow. */
+.marker {
+  all: unset;
+  cursor: pointer;
+  display: inline-block;
+  font-family: var(--font-hand);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: super;
+  color: var(--fd-primary);
+  padding: 0 0.15em;
+  border-radius: 0.3em;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.note {
+  transition: color 0.15s, border-color 0.15s;
+}
+
+/* Hovering either end lights up the pair. */
+.active .marker {
+  color: var(--fd-background);
+  background-color: var(--fd-primary);
+}
+
+.active .note {
+  color: var(--fd-foreground);
+  border-color: var(--fd-primary);
+}
+
+.marker::before {
+  content: counter(aside);
+  padding: 2px;
+}
+
+.marker:focus-visible {
+  outline: 2px solid var(--fd-primary);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* Note text: hidden by default on narrow screens. */
+.note {
+  display: none;
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--fd-muted-foreground);
+}
+
+.note::before {
+  content: counter(aside) '. ';
+  font-weight: 700;
+  color: var(--fd-primary);
+}
+
+/* Narrow: tap-to-open inline callout. */
+.open {
+  display: block;
+  margin: 0.5rem 0;
+  padding: 0.4rem 0.8rem;
+  background: var(--paper);
+  border-left: 2px solid var(--fd-primary);
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+/* Wide: Tufte margin note — floated outside the article card. */
+@media (min-width: 1280px) {
+  .marker {
+    cursor: default;
+  }
+
+  .note,
+  .open {
+    display: block;
+    float: right;
+    clear: right;
+    position: relative;
+    width: var(--margin-note-width);
+    margin: 0.1em calc(-1 * (var(--margin-note-width) + var(--margin-note-gap))) 1rem 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--fd-border);
+    padding-top: 0.4rem;
+  }
+}

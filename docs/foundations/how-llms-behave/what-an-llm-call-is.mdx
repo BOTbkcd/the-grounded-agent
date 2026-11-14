@@ -1,0 +1,139 @@
+---
+title: What an LLM call actually is
+sidebar_label: What an LLM call is
+sidebar_position: 1
+description: An LLM call is one HTTP request carrying a list of messages. The model keeps nothing between calls; in this book your code keeps the history and sends it each time.
+draft: true
+hide_table_of_contents: true
+---
+
+# What an LLM call actually is
+
+You tell a chat assistant your order number, ask about it a minute later, and it
+remembers. So the model must be keeping track of the conversation somewhere.
+
+Let's check by making the calls ourselves.
+
+## A single call
+
+Under the SDK, a call is an HTTP POST with a JSON body. Here's a complete one:
+
+<Annotated notes={[
+  {line: 3, text: 'The official OpenAI client. It reads OPENAI_API_KEY from the environment.'},
+  {line: 13, text: 'Asks OpenAI not to keep a copy, so our code is the only thing holding state.'},
+]}>
+
+```python file=snippets/foundations/llm_call.py#imports,client,request
+```
+
+</Annotated>
+
+`input` is a list of messages, and it's the part this topic is
+about. Each message has a role. The `system` message carries your instructions (OpenAI's
+newer docs call this role `developer`, and the API accepts both). 
+
+The `user` message is what the person typed. The model is trained to favor your instructions when the two
+disagree, though a determined user can still talk it round. Volume 3 comes back to
+that under prompt injection.
+
+What comes back is a `response`. `response.output_text` is the reply, and
+`response.usage` counts the tokens that went in and out. (Tokens get the next topic.)<Aside>Strip away the SDK and it is a `POST` to `/v1/responses` with your API key in a header. You could make the same call with `curl`.</Aside>
+
+## Asking a follow-up
+
+Now the user asks for their order number, so we send their question:
+
+```python file=snippets/foundations/llm_call.py#forgets
+```
+
+<details>
+<summary>Pause and think: what does the model answer?</summary>
+
+It has no idea. The order number was in the *first* request, and this is a different
+request. Expect something like "I don't have access to your order number."
+
+</details>
+
+{/* TODO: run. Paste the output of `uv run python -m snippets.foundations.llm_call` as a ```text block titled with that command. */}
+
+The model isn't being cautious here. Nothing carries over from one call to the next,
+because there is nothing to carry it. <Highlight>The model sees the `input` list and nothing
+else.</Highlight>
+
+So where does the chat app's memory come from?
+
+## Sending the history
+
+It comes from the app. To continue a conversation, you send the earlier turns along
+with the new question:
+
+```python file=snippets/foundations/llm_call.py#remembers
+```
+
+The two highlighted lines are <Underline>the whole trick</Underline>. The first is what the user said
+before. The second is the model's own earlier reply, under a third role,
+`assistant`. You hand the model its own words back, because it has no other record
+of saying them.<Aside>Nothing checks that the model really wrote them, either. You can send an `assistant` message it never said, and it will carry on as if it had.</Aside>
+
+This time it answers 4471.
+
+<StepFigure
+  src="/img/foundations/what-an-llm-call-is/stateless-calls"
+  alt="Sequence diagram. Your code sends the system message and the first user message to the model API and gets a reply. The API keeps nothing. Your code adds both messages to its history, then sends the system message, the first user message, the assistant reply and the new question together, and gets back the order number."
+  caption="The follow-up works because its own request carries the first turn."
+  steps={[
+    'Your code starts a history holding just the system message.',
+    "Call 1 sends the system message and the user's first message.",
+    'The model replies. Then it keeps nothing.',
+    "Your code adds the user's message and the reply to its history.",
+    'The follow-up sends the whole history plus the new question.',
+    'The model finds the order number in that request.',
+  ]}
+/>
+
+A chat app does this on every turn, so in practice it becomes a loop. Add the user's
+message, send everything, keep the reply for next time:
+
+```python file=snippets/foundations/llm_call.py#turn
+```
+
+(Plain chat only needs the reply text. Once the model starts calling tools, those
+calls and their results have to be carried forward too; the tool-calling topic shows
+how.)
+
+## The catch
+
+Look at the input token counts from the run.
+{/* TODO: run. One sentence: both versions of call 2 ask the same question, so the extra input tokens in the one with history are the first turn riding along. */}
+Every turn of a chat resends everything before it, so a long conversation rereads its
+whole history on every reply.<Aside>Some rough arithmetic: if each turn adds 1,000 tokens, the 50th reply sends about 50,000 tokens of input, and the chat has sent about 1.3 million in total.</Aside>
+
+That one fact drives a lot of backend decisions:
+
+- You store the conversation, in a table, a cache or a LangGraph checkpointer
+  (Part B). The model won't.
+- Any server can handle any turn, since the state travels in the request.
+- Each turn sends more tokens than the last. Providers often discount repeated tokens
+  they've cached, but the history still counts as input every time.
+- The history can't grow forever. A model reads only so many tokens at once, so long
+  chats eventually get trimmed, summarized or moved into retrieval. Volume 3 covers
+  this as context engineering.
+
+So the model behaves less like a chat partner and more like a <Box>stateless function</Box>:
+messages in, one message out. (Not a *pure* function, though. The same input can give
+different answers, which is the topic after next.) Everything that looks like memory,
+from the chat history to the documents RAG retrieves later in this book, is something
+your code put in the list.
+
+## Questions readers ask
+
+**Doesn't ChatGPT remember me between chats?** The app does. It stores your chats and
+saved memories and adds the relevant parts to each request. The model still starts
+from nothing on every call.
+
+**What about `previous_response_id` and the Conversations API?** With those, OpenAI
+stores the earlier turns and adds them to the input for you. They still reach the
+model and are still billed as input on every call
+([conversation state guide](https://platform.openai.com/docs/guides/conversation-state)).
+That saves some code without changing what the model sees. I keep the history in our
+own code so every page can show you the full input.

@@ -1,0 +1,515 @@
+/**
+ * Global CSS. Infima (the Docusaurus CSS framework) is loaded before this file.
+ * All design tokens live here as CSS custom properties; components reference them.
+ *
+ * Theme: dark, matching the Excalidraw docs aesthetic.
+ * Diagrams stay light (the .diagram-light-frame wrapper below).
+ * Handwritten font: Virgil (self-hosted, Excalidraw's own font).
+ */
+
+/* ---------------------------------------------------------------------------
+   Open Sans — body and UI font, self-hosted (latin subset, v44).
+   The same file covers weights 400–600; the browser picks the right weight.
+   --------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Open Sans';
+  src: url('/OpenSans-Regular.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Open Sans';
+  src: url('/OpenSans-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ---------------------------------------------------------------------------
+   Excalifont — handwritten font (self-hosted). Used for the main page heading
+   (h1), callout labels, annotation notes, figure captions and diagram labels.
+   Same font Excalidraw uses, so it matches exported diagrams exactly.
+   --------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/Excalifont-Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------------------------------------------------------------------------
+   Design tokens — Excalidraw-docs-inspired dark palette.
+   Each --fd-* value is derived from the Excalidraw docs dark theme.
+   --------------------------------------------------------------------------- */
+:root {
+  /* Page chrome */
+  --fd-background: #13111d;
+  --fd-foreground: #e6e6eb;
+  --fd-muted: #3a3a41;
+  --fd-muted-foreground: #b5b5c0;
+  --fd-border: #5c5c5c;
+  --fd-card: #22222597;
+  --fd-card-foreground: #e6e6eb;
+  --fd-popover: #222225;
+  --fd-accent: #413d66;
+  --fd-accent-foreground: #d0ccff;
+  --fd-primary: #b4adff;           /* soft lavender — the purple accent */
+  --fd-primary-foreground: #f5f5f5;
+  --fd-secondary: #3a3a41;
+  --fd-secondary-foreground: #e6e6eb;
+  --fd-ring: #b4adff;
+
+  /* Annotation colors */
+  --annot-yellow: #f0c342;
+  --annot-red: #ef6671;
+  --annot-blue: #68aaf4;
+  --annot-green: #55c98a;
+
+  /* Dark highlight swatches keep light text readable. */
+  --annot-highlight-yellow: #604800;
+  --annot-highlight-red: #7d2635;
+  --annot-highlight-blue: #1f466f;
+  --annot-highlight-green: #20573c;
+
+  /* Paper token used by Note/Aside/Figure (kept warm against dark background) */
+  --paper: #1e1c2a;
+  --paper-edge: var(--fd-border);
+  --ink-soft: var(--fd-muted-foreground);
+
+  /* Body / UI font — Open Sans */
+  --font-sans: 'Open Sans', system-ui, -apple-system, sans-serif;
+
+  /* Handwritten font stack — Excalifont first (matches exported diagrams) */
+  --font-hand: 'Excalifont', 'Virgil', 'Comic Sans MS', cursive;
+
+  /* Layout */
+  /* Article card = text column only. Margin notes float outside to the right.
+     900px (56.25rem) was the full content area; the card itself is narrower. */
+  --article-width: 52rem;          /* ~832px — comfortable reading width, margin notes outside */
+  --margin-note-width: 13rem;
+  --margin-note-gap: 3.5rem;
+  --navbar-height: 3.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Force light mode off — Infima dark theme wired via data-theme="dark".
+   We set it once here and let Docusaurus not fight us (colorMode.disableSwitch).
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------------------
+   Map Infima variables onto our palette.
+   --------------------------------------------------------------------------- */
+:root,
+[data-theme='light'],
+[data-theme='dark'] {
+  /* Primary */
+  --ifm-color-primary: var(--fd-primary);
+  --ifm-color-primary-dark: #9d95f5;
+  --ifm-color-primary-darker: #8e86f2;
+  --ifm-color-primary-darkest: #6e66e8;
+  --ifm-color-primary-light: #c5c0ff;
+  --ifm-color-primary-lighter: #d0ccff;
+  --ifm-color-primary-lightest: #dddaff;
+
+  /* Backgrounds */
+  --ifm-background-color: var(--fd-background);
+  --ifm-background-surface-color: var(--fd-card);
+
+  /* Text */
+  --ifm-font-color-base: var(--fd-foreground);
+  --ifm-font-color-secondary: var(--fd-muted-foreground);
+
+  /* Navbar */
+  --ifm-navbar-background-color: var(--fd-background);
+  --ifm-navbar-shadow: 0 1px 0 0 var(--fd-border);
+  --ifm-navbar-link-color: var(--fd-foreground);
+  --ifm-navbar-link-hover-color: var(--fd-primary);
+
+  /* Sidebar */
+  --ifm-menu-color: var(--fd-muted-foreground);
+  --ifm-menu-color-active: var(--fd-primary);
+  --ifm-menu-color-background-active: var(--fd-accent);
+  --ifm-menu-color-background-hover: var(--fd-muted);
+
+  /* Footer */
+  --ifm-footer-background-color: #0d0b17;
+  --ifm-footer-color: var(--fd-muted-foreground);
+  --ifm-footer-link-color: var(--fd-foreground);
+  --ifm-footer-link-hover-color: var(--fd-primary);
+  --ifm-footer-title-color: var(--fd-foreground);
+
+  /* TOC */
+  --ifm-toc-link-color: var(--fd-muted-foreground);
+  --ifm-toc-border-color: var(--fd-border);
+
+  /* Links */
+  --ifm-link-color: var(--fd-primary);
+  --ifm-link-hover-color: var(--fd-accent-foreground);
+
+  /* Cards / admonitions */
+  --ifm-card-background-color: var(--fd-card);
+  --ifm-code-background: #1e1c2a;
+
+  /* Borders */
+  --ifm-color-emphasis-200: var(--fd-border);
+  --ifm-color-emphasis-300: #6e6e6e;
+  --ifm-hr-border-color: var(--fd-border);
+
+  /* Code blocks */
+  --ifm-code-font-size: 0.875rem;
+  --docusaurus-highlighted-code-line-bg: rgba(180, 173, 255, 0.10);
+
+  /* Breadcrumbs */
+  --ifm-breadcrumb-color-active: var(--fd-primary);
+  --ifm-breadcrumb-separator-filter: invert(1);
+
+  /* Fonts */
+  --ifm-font-family-base: var(--font-sans);
+  --ifm-font-family-monospace: 'Fira Code', 'Cascadia Code', 'Consolas', ui-monospace, monospace;
+}
+
+/* ---------------------------------------------------------------------------
+   Base typography
+   --------------------------------------------------------------------------- */
+html {
+  font-size: 16px;
+}
+
+body {
+  background-color: var(--fd-background);
+  color: var(--fd-foreground);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Article column — left border + light tint for separation without enclosing the margin note area. */
+.docs-doc-page article {
+  background-color: var(--fd-card);
+  border-left: 2px solid var(--fd-border);
+  overflow: visible;
+  padding: 2rem 2.5rem 3rem;
+  margin: 1.5rem 0;
+  max-width: var(--article-width);
+  border-radius: 0 1rem 1rem 0;
+}
+
+/* Text inside the card fills it fully. No inner max-width needed. */
+.theme-doc-markdown {
+  max-width: 100%;
+  counter-reset: aside;
+}
+
+/* Pagination nav aligns with the article card. */
+.docs-doc-page .pagination-nav {
+  max-width: var(--article-width);
+}
+
+/* Edit/last-updated row also aligns. */
+.docs-doc-page .theme-doc-footer {
+  max-width: var(--article-width);
+}
+
+/* Headings */
+.theme-doc-markdown h1 {
+  font-family: var(--font-hand);
+  font-size: 2.75rem;
+  font-weight: normal;
+  line-height: 1.2;
+  color: var(--fd-foreground);
+  margin-bottom: 2rem;
+}
+
+.theme-doc-markdown h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--fd-foreground);
+  border-bottom: 1px solid var(--fd-border);
+  padding-bottom: 0.35rem;
+  margin-top: 2.25rem;
+}
+
+.theme-doc-markdown h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--fd-foreground);
+  margin-top: 1.75rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Navbar — clean, flush border-bottom
+   --------------------------------------------------------------------------- */
+.navbar {
+  height: var(--navbar-height);
+  border-bottom: 1px solid var(--fd-border);
+  backdrop-filter: blur(8px);
+  background-color: color-mix(in srgb, var(--fd-background) 90%, transparent);
+}
+
+.navbar__title {
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  color: var(--fd-foreground);
+}
+
+.navbar__logo {
+  height: 1.75rem;
+  margin-right: 0.5rem;
+}
+
+/* Nav items */
+.navbar__link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--fd-muted-foreground);
+  transition: color 0.15s ease;
+}
+
+.navbar__link:hover,
+.navbar__link--active {
+  color: var(--fd-primary) !important;
+  background: none;
+}
+
+/* GitHub link in navbar */
+.navbar__item.navbar__link[href*='github'] {
+  font-size: 0.875rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Sidebar — dark card, right border separator
+   --------------------------------------------------------------------------- */
+.theme-doc-sidebar-container {
+  background-color: var(--fd-card);
+  border-right: 1px solid var(--fd-border) !important;
+}
+.menu__link {
+  font-size: 0.875rem;
+  border-radius: 0.375rem;
+  color: var(--fd-muted-foreground);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.menu__link:hover {
+  color: var(--fd-foreground);
+  background-color: var(--fd-muted);
+}
+
+.menu__link--active {
+  color: var(--fd-primary) !important;
+  background-color: var(--fd-accent) !important;
+  font-weight: 500;
+}
+
+.menu__list-item-collapsible > .menu__link--active {
+  background-color: transparent !important;
+  color: var(--fd-primary) !important;
+}
+
+/* Category labels */
+.menu__list-item > .menu__link--sublist {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fd-foreground);
+}
+
+/* ---------------------------------------------------------------------------
+   Code blocks — dark surface with accent highlight line
+   --------------------------------------------------------------------------- */
+.theme-code-block {
+  background-color: #0f0e17 !important;
+  color: var(--fd-muted-foreground);
+  border: 1px solid var(--fd-border);
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+.prism-code {
+  background-color: #0f0e17 !important;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.theme-code-block [class*='codeBlockTitle_'] {
+  color: var(--fd-muted-foreground);
+  font-family: var(--ifm-font-family-monospace);
+  border-bottom: 1px solid var(--fd-border);
+}
+
+.theme-code-block pre {
+  --ifm-pre-background: #0f0e17;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  padding: 1rem 1rem 1rem 0.5rem;
+}
+
+.theme-code-block [class*='codeLineNumber_'] {
+  padding-left: 0;
+  padding-right: 0.5rem;
+  color: var(--fd-muted-foreground);
+}
+
+.theme-code-block [class*='codeLineNumber_']::before {
+  opacity: 0.55;
+}
+
+/* Inline code: quiet, so it sits in the sentence. The monospace face is the
+   signal; a faint tint is enough, no border or accent color. */
+code {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-radius: 0.2rem;
+  padding: 0.05em 0.3em;
+  font-size: 0.85em;
+  color: var(--fd-foreground);
+}
+
+/* Don't double-style code inside pre */
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------------------
+   Tables
+   --------------------------------------------------------------------------- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+thead th {
+  background-color: var(--fd-muted);
+  color: var(--fd-foreground);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--fd-border);
+  text-align: left;
+}
+
+tbody td {
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--fd-border) 50%, transparent);
+  color: var(--fd-foreground);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Admonitions — restyle to match card aesthetic
+   --------------------------------------------------------------------------- */
+.admonition {
+  border-radius: 0.5rem;
+  border: 1px solid var(--fd-border);
+  border-left-width: 3px;
+  background-color: var(--fd-card);
+  padding: 0.9rem 1rem;
+  margin: 1.5rem 0;
+}
+
+.admonition-heading h5 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 0.4rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Blockquotes
+   --------------------------------------------------------------------------- */
+blockquote {
+  border-left: 3px solid var(--fd-accent);
+  background-color: var(--fd-card);
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  color: var(--fd-muted-foreground);
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------------------
+   Footer
+   --------------------------------------------------------------------------- */
+.footer {
+  border-top: 1px solid var(--fd-border);
+  background-color: #0d0b17;
+}
+
+.footer__title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fd-foreground);
+  margin-bottom: 0.75rem;
+}
+
+.footer__link-item {
+  font-size: 0.875rem;
+  color: var(--fd-muted-foreground);
+  transition: color 0.15s ease;
+}
+
+.footer__link-item:hover {
+  color: var(--fd-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   Diagram light-mode frame.
+   Wrap <Figure> or <img> in <div className="diagram-light-frame"> to keep
+   diagrams on a white background while the rest of the page is dark.
+   --------------------------------------------------------------------------- */
+.diagram-light-frame {
+  background: #ffffff;
+  border: 1px solid var(--fd-border);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  display: inline-block;
+}
+
+.diagram-light-frame img,
+.diagram-light-frame svg {
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+   Scrollbar — subtle, matches the dark background
+   --------------------------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--fd-background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--fd-muted);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fd-muted-foreground);
+}

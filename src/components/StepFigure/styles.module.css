@@ -1,0 +1,83 @@
+/* Same frame as Figure, plus step controls. */
+.figure {
+  margin: 2rem 0;
+  padding: 0.75rem 0.75rem 0.6rem;
+  background: #ffffff; /* figures stay light: diagrams are light-only */
+  border: 1px solid var(--fd-border, var(--paper-edge));
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.frames {
+  display: grid;
+}
+
+.image {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.shown {
+  opacity: 1;
+}
+
+.caption {
+  margin-top: 0.6rem;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #5c5646;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.count {
+  margin-right: auto;
+  font-size: 0.9rem;
+  color: #8a8270;
+}
+
+.button {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  padding: 0.1rem 0.6rem;
+  border: 1.5px solid #5c5646;
+  border-radius: 0.9rem 0.4rem 0.8rem 0.5rem / 0.5rem 0.8rem 0.4rem 0.9rem; /* a wobbly hand-drawn edge */
+  color: #3b372d;
+  transition: background-color 0.15s;
+}
+
+.button:hover {
+  background-color: #f3efe2;
+}
+
+.button:focus-visible {
+  outline: 2px solid #6741d9;
+  outline-offset: 2px;
+}
+
+.primary {
+  border-color: #6741d9;
+  color: #6741d9;
+}
+
+.text {
+  min-height: 2.7em; /* room for two lines, so the frame does not jump between steps */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image {
+    transition: none;
+  }
+}

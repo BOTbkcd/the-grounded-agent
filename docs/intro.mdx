@@ -1,0 +1,60 @@
+---
+slug: /
+sidebar_position: 0
+title: The Grounded Agent
+hide_table_of_contents: true
+---
+
+# The Grounded Agent
+
+**A Practical Guide to RAG and Agentic AI**
+
+This book shows how to build systems that answer from evidence: retrieval-augmented
+generation (RAG), and agents that use tools and retrieval to get work done. It is
+written for backend developers who are new to AI. If you can read Python and call an
+HTTP API, you have what you need.
+
+Most guides list techniques and stop there. This one picks. Every technique is run
+on the same data with the same models, measured for quality, cost and latency, and
+compared with a baseline that has no retrieval. Then it gets a verdict.
+
+## Verdicts
+
+- **Worth it.** Use it by default.
+- **Situational.** Use it when a specific condition holds. The page says which.
+- **Skip.** It did not pay for itself. The page says why and what to use instead.
+
+A verdict is my reading of the measurements on this book's dataset. Your data may
+differ, so the experiments are there to rerun.
+
+## Three volumes
+
+| Volume | What it covers |
+|---|---|
+| [1. Foundations](./foundations) | How LLM calls behave, the toolkit used everywhere else, and how to measure an LLM system |
+| [2. RAG](./rag) | Parsing, chunking, retrieval, reranking, query techniques, generation and retrieval evaluation |
+| [3. Agents](./agents) | Workflows and agents, tools, memory, human approval, agentic RAG, security and reliability |
+
+Start with Volume 1 unless you already trace and evaluate your own LLM calls.
+Volume 3 does not require Volume 2: one command builds the retrieval index it uses.
+
+## How a topic reads
+
+Topics have no fixed template. Each one takes the shape it needs: an explainer, a
+build-along, an experiment, a look under the hood, field notes from something that
+broke, or a decision guide. Every topic has at least one piece of evidence: a
+number, a trace, an output or a failure.
+
+## Code
+
+Code comes in three tiers:
+
+1. **Snippets** in the pages. They are pulled from real files that are tested, never
+   typed into the page.
+2. **Experiments** in `experiments/`. Scripts that print the numbers behind each
+   verdict. You can rerun them, but you never have to: the pages show the results.
+3. **Capstones.** Two complete projects, one at the end of Volume 2 and one at the end
+   of Volume 3.
+
+To run anything, follow the
+[README](https://github.com/BOTbkcd/agentic-ai-book#run-the-code).

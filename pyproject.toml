@@ -1,0 +1,41 @@
+[project]
+name = "grounded-agent"
+version = "0.0.0"
+description = "Code, experiments and capstones for The Grounded Agent"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "langchain-core==1.8.0",
+  "langchain-openai==1.7.4",
+  "openai==3.49.0",
+  "langgraph==1.2.21",
+  "qdrant-client==1.20.0",
+  "langfuse==5.2.0",
+  "python-dotenv==1.2.4",
+  "pyarrow==26.0.1",
+  "huggingface-hub==2.4.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.5"]
+
+[project.scripts]
+check-setup = "grounded.check:main"
+fetch-data = "grounded.data:fetch_main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["grounded"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint.per-file-ignores]
+# Snippet files split imports into a shown region and hidden setup.
+"snippets/**" = ["I001"]

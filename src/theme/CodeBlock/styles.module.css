@@ -1,0 +1,25 @@
+/* A tab on the block's top-right edge, so it never sits under the copy button. */
+.wrap {
+  position: relative;
+  margin-top: 1.6rem;
+}
+
+.wrap :global(.theme-code-block) {
+  border-top-right-radius: 0;
+}
+
+.language {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  padding: 0.1rem 0.55rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--fd-muted-foreground);
+  background-color: #0f0e17;
+  border: 1px solid var(--fd-border);
+  border-bottom: 0;
+  border-radius: 0.375rem 0.375rem 0 0;
+}

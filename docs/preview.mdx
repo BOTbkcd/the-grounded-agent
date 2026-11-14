@@ -1,0 +1,117 @@
+---
+title: Component Preview
+sidebar_position: 999
+hide_table_of_contents: true
+---
+
+# Component Preview
+
+A scratch page showing every annotation component. Not part of the book.
+
+---
+
+## Inline annotations
+
+The six rough.js wrappers apply hand-drawn marks to inline text. Each redraws on resize and after fonts load.
+
+### Highlight
+
+Use <Highlight animate>highlight</Highlight> to draw attention to a phrase. Yellow by default, overridable:
+<Highlight color="blue" animate>blue highlight</Highlight>, <Highlight color="green" animate>green highlight</Highlight>, <Highlight color="red" animate>red highlight</Highlight>.
+
+### Underline
+
+A wavy <Underline animate>underline</Underline> under any span of text. Colors: <Underline color="blue" animate>blue</Underline>, <Underline color="green" animate>green</Underline>, <Underline color="yellow" animate>yellow</Underline>.
+
+### Box
+
+A sketchy rectangle around <Box animate>a boxed phrase</Box>.
+
+### StrikeThrough
+
+<StrikeThrough animate>Struck-out text</StrikeThrough> for corrections or crossed-out options.
+
+---
+
+## Aside — margin note
+
+Aside notes are numbered and float into the right margin on wide screens. Tap the marker on narrow screens.
+
+The agent loop runs until a stop condition is met.<Aside>A stop condition can be a max-step limit, an empty tool-call response, or an explicit done signal from the model.</Aside> Each iteration produces one message.
+
+You can have multiple asides in a paragraph.<Aside>Second note: this one demonstrates that two markers in the same paragraph work without collision.</Aside> They stack vertically in the margin.
+
+---
+
+## Note — labeled callout
+
+<Note label="gotcha">
+  Token counts compound across turns. A context window of 128 k tokens sounds large until a tool
+  response dumps a 10 k JSON blob on every step.
+</Note>
+
+<Note label="the math">
+  Retrieval precision at *k* = 5 is the fraction of the top-5 chunks that are actually relevant.
+  A score of 0.6 means three out of five chunks helped.
+</Note>
+
+<Note label="try it">
+  Run the loop with `max_steps=1` first. Confirm the first tool call looks right before letting
+  it run to completion.
+</Note>
+
+---
+
+## Figure — framed image with caption
+
+<Figure
+  src="/img/logo.svg"
+  alt="Docusaurus logo used as a placeholder diagram"
+  caption="The figure frame stays white in dark mode. The caption uses the handwritten font."
+/>
+
+---
+
+## Annotated — code block with side notes
+
+<Annotated notes={[
+  {line: 7, text: 'The system prompt is set once and never changes during the loop.'},
+  {line: 15, text: 'Stop when the model returns no tool calls.'},
+  {line: 18, text: 'Each tool result is appended here before the next model call.'},
+]}>
+```python showLineNumbers
+def run_agent(system, tools, user_message):
+    messages = [
+        {"role": "user", "content": user_message},
+    ]
+    while True:
+        response = client.messages.create(
+            system=system,
+            tools=tools,
+            messages=messages,
+        )
+        messages.append({
+            "role": "assistant",
+            "content": response.content,
+        })
+        if response.stop_reason != "tool_use":
+            break
+        results = run_tools(response.content)
+        messages.append({
+            "role": "user",
+            "content": results,
+        })
+    return messages
+```
+</Annotated>
+
+---
+
+## Combinations
+
+Annotations can be combined in running prose. Here is a sentence with <Highlight animate>a highlight</Highlight>, then a margin note<Aside>Margin notes and inline annotations coexist — the aside marker sits in the text flow while the note floats outside the article card.</Aside>, and finally <Box animate>a boxed term</Box>.
+
+<Note label="design note">
+  Keep annotations sparse. One or two per page is enough. Too many compete for attention and cancel
+  each other out.
+</Note>

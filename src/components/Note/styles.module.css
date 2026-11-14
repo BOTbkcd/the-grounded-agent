@@ -1,0 +1,32 @@
+.note {
+  position: relative;
+  margin: 2rem 0 1.25rem;
+  padding: 1.1rem 1rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: 0.5rem;
+}
+
+/* The tag sits across the top edge, like a label stuck on a card. */
+.label {
+  position: absolute;
+  top: -0.85rem;
+  left: 0.75rem;
+  padding: 0.05rem 0.6rem;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--annot-red);
+  background: var(--ifm-background-color);
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  transform: rotate(-1.5deg);
+}
+
+.body > :first-child {
+  margin-top: 0;
+}
+
+.body > :last-child {
+  margin-bottom: 0;
+}

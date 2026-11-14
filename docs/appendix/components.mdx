@@ -1,0 +1,43 @@
+---
+title: Components
+draft: true
+hide_table_of_contents: true
+---
+
+# Components
+
+Development page for the book's MDX components. It is a draft, so it is left out of
+the published site.
+
+## Inline annotations
+
+A sentence with a <Highlight>highlighted phrase</Highlight>, an
+<Underline>underlined one</Underline>, a <Circle>circled one</Circle>, a
+<Box>boxed one</Box>, and a <StrikeThrough>struck one</StrikeThrough>. A long highlight that wraps across two lines should get one shape per line box: <Highlight>this stretch of text is deliberately long so that it has to break somewhere in the middle of the paragraph</Highlight>, and then the sentence ends. An animated one: <Underline animate>draws on at load</Underline>.
+
+## Asides
+
+The cache key includes the model and the dimensions.<Aside>If you switch from 1536 to 256 dimensions, every vector is embedded again.</Aside> That is why changing either one never returns a stale vector. A second sentence keeps the paragraph going so the margin note has room to sit beside it.<Aside>A second margin note, to check numbering and spacing.</Aside>
+
+## Note
+
+<Note label="gotcha">
+A callout with a handwritten tag. The body stays in the normal font, and can hold `code`.
+</Note>
+
+## Figure
+
+<Figure src="/img/logo.svg" alt="The Docusaurus logo, used as a placeholder image" caption="A caption states the takeaway, not only what the image is." />
+
+## Annotated code
+
+<Annotated notes={[
+  {line: 2, text: 'The cache key is a hash of the text.'},
+  {line: 4, text: 'Model and dimensions are part of the key too.'},
+  {line: 7, text: 'Only texts that are not cached reach the API.'},
+]}>
+
+```python title="embedding_cache.py" file=grounded/embedding_cache.py#embed_cached
+```
+
+</Annotated>

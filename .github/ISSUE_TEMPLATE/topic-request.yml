@@ -1,0 +1,21 @@
+name: Topic request
+description: Suggest a topic for the book
+labels: ["topic-request"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: Topic
+      description: What should be covered?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What problem does it solve, and who is it for?
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part of the book
+      options: [Foundations, RAG, Agents, Evals, Production, Not sure]

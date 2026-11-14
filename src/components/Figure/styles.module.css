@@ -1,0 +1,22 @@
+.figure {
+  margin: 2rem 0;
+  padding: 0.75rem 0.75rem 0.6rem;
+  background: #ffffff;      /* figures stay light — diagrams are light-only */
+  border: 1px solid var(--fd-border, var(--paper-edge));
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.caption {
+  margin-top: 0.6rem;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #5c5646;           /* dark caption text against white figure bg */
+}
