@@ -1,19 +1,19 @@
 import {useEffect, useId, useRef, type ReactNode} from 'react';
-import {line, rectangle, ellipse} from 'roughjs/bin/renderer';
+import {line, rectangle} from 'roughjs/bin/renderer';
 import type {ResolvedOptions, OpSet} from 'roughjs/bin/core';
 import {randomSeed} from 'roughjs/bin/math';
 import styles from './styles.module.css';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Kind = 'highlight' | 'underline' | 'circle' | 'box' | 'strike';
+type Kind = 'highlight' | 'underline' | 'box' | 'strike';
 type ColorName = 'yellow' | 'red' | 'blue' | 'green';
 
 export type AnnotationProps = {
   children: ReactNode;
   color?: ColorName;
   strokeWidth?: number;
-  /** Static by default. Set to draw the mark once, when it reaches the reading line. */
+  /** Static by default. Set to draw the mark once, when it enters the viewport. */
   animate?: boolean;
   animationDuration?: number;
   /** roughjs seed — stable across re-renders if set. */
@@ -23,7 +23,6 @@ export type AnnotationProps = {
 const DEFAULT_COLOR: Record<Kind, ColorName> = {
   highlight: 'yellow',
   underline: 'blue',
-  circle: 'red',
   box: 'blue',
   strike: 'red',
 };
@@ -57,7 +56,7 @@ function ensureKeyframe() {
 
 // ─── Rough options (ported from rough-notation) ───────────────────────────────
 
-function getOptions(type: 'highlight' | 'single' | 'double', seed: number): ResolvedOptions {
+function getOptions(type: 'highlight' | 'single', seed: number): ResolvedOptions {
   return {
     maxRandomnessOffset: type === 'highlight' ? 1 : 2,
     roughness: type === 'highlight' ? 1 : 1.5,
@@ -75,7 +74,7 @@ function getOptions(type: 'highlight' | 'single' | 'double', seed: number): Reso
     dashGap: -1,
     zigzagOffset: -1,
     combineNestedSvgPaths: false,
-    disableMultiStroke: type !== 'double',
+    disableMultiStroke: true,
     disableMultiStrokeFill: false,
     seed,
   };
@@ -165,16 +164,6 @@ function renderRect(
       const w = rect.w + pad * 2;
       const h = rect.h + pad * 2;
       for (let i = 0; i < iterations; i++) opList.push(rectangle(x, y, w, h, o));
-      break;
-    }
-    case 'circle': {
-      const dbl = getOptions('double', seed);
-      const w = rect.w + pad * 2;
-      const h = rect.h + pad * 2;
-      const cx = rect.x - pad + w / 2;
-      const cy = rect.y - pad + h / 2;
-      opList.push(ellipse(cx, cy, w, h, dbl));
-      opList.push(ellipse(cx, cy, w, h, o));
       break;
     }
   }
@@ -333,10 +322,7 @@ function RoughMark({
           draw(true);
         });
       },
-      // Fire when the mark reaches about 40% from the top of the screen, where
-      // people read, so it draws as they reach it instead of in the corner of
-      // their eye.
-      {threshold: 0, rootMargin: '0px 0px -60% 0px'},
+      {threshold: 0, rootMargin: '0px 0px -20% 0px'},
     );
     io.observe(el);
 
@@ -353,6 +339,5 @@ function RoughMark({
 
 export const Highlight    = (p: AnnotationProps) => <RoughMark kind="highlight" {...p} />;
 export const Underline    = (p: AnnotationProps) => <RoughMark kind="underline" {...p} />;
-export const Circle       = (p: AnnotationProps) => <RoughMark kind="circle"    {...p} />;
 export const Box          = (p: AnnotationProps) => <RoughMark kind="box"       {...p} />;
 export const StrikeThrough = (p: AnnotationProps) => <RoughMark kind="strike"  {...p} />;

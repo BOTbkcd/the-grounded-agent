@@ -34,28 +34,40 @@
 }
 
 .controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0.6rem;
-  margin-bottom: 0.4rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(92, 86, 70, 0.3);
 }
 
 .count {
-  margin-right: auto;
+  grid-column: 2;
+  margin-right: 0;
   font-size: 0.9rem;
   color: #8a8270;
 }
 
 .button {
   all: unset;
+  box-sizing: border-box;
   cursor: pointer;
   font-family: var(--font-hand);
   font-size: 0.95rem;
+  min-width: 6rem;
   padding: 0.1rem 0.6rem;
+  text-align: center;
   border: 1.5px solid #5c5646;
   border-radius: 0.9rem 0.4rem 0.8rem 0.5rem / 0.5rem 0.8rem 0.4rem 0.9rem; /* a wobbly hand-drawn edge */
   color: #3b372d;
   transition: background-color 0.15s;
+}
+
+.back {
+  grid-column: 1;
+  justify-self: start;
 }
 
 .button:hover {
@@ -68,12 +80,16 @@
 }
 
 .primary {
+  grid-column: 3;
+  justify-self: end;
   border-color: #6741d9;
   color: #6741d9;
 }
 
 .text {
   min-height: 2.7em; /* room for two lines, so the frame does not jump between steps */
+  text-align: center;
+  align-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

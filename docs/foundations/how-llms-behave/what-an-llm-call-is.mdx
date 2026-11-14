@@ -16,11 +16,12 @@ Let's check by making the calls ourselves.
 
 ## A single call
 
-Under the SDK, a call is an HTTP POST with a JSON body. Here's a complete one:
+Underneath, every call is one HTTP POST with a JSON body. The OpenAI client builds
+that body from the arguments you pass, so this is a whole call:
 
 <Annotated notes={[
-  {line: 3, text: 'The official OpenAI client. It reads OPENAI_API_KEY from the environment.'},
-  {line: 13, text: 'Asks OpenAI not to keep a copy, so our code is the only thing holding state.'},
+  {line: 4, text: 'The official OpenAI client. It reads OPENAI_API_KEY from the environment.'},
+  {line: 12, text: 'Asks OpenAI not to keep a copy, so our code is the only thing holding state.'},
 ]}>
 
 ```python file=snippets/foundations/llm_call.py#imports,client,request
@@ -125,15 +126,28 @@ different answers, which is the topic after next.) Everything that looks like me
 from the chat history to the documents RAG retrieves later in this book, is something
 your code put in the list.
 
-## Questions readers ask
+## But wait…
 
-**Doesn't ChatGPT remember me between chats?** The app does. It stores your chats and
-saved memories and adds the relevant parts to each request. The model still starts
-from nothing on every call.
+<Questions>
 
-**What about `previous_response_id` and the Conversations API?** With those, OpenAI
-stores the earlier turns and adds them to the input for you. They still reach the
-model and are still billed as input on every call
+<Q ask="Isn't resending everything slow and expensive?">
+
+Less than you'd think. OpenAI caches the start of long inputs automatically, so a
+history that repeats the same opening turns is cheaper and faster on the next call.
+That only works if the beginning stays the same: edit an early message and the cache
+misses from that point on.
+
+</Q>
+
+<Q ask="Can't OpenAI keep the history for me?">
+
+It can, with `previous_response_id` or the Conversations API
 ([conversation state guide](https://platform.openai.com/docs/guides/conversation-state)).
-That saves some code without changing what the model sees. I keep the history in our
-own code so every page can show you the full input.
+That needs stored responses, the opposite of the `store=False` we set. And it saves
+you code, not tokens: the earlier turns still reach the model and still count as
+input on every call. I keep the history in our own code so every page can show you
+the full input.
+
+</Q>
+
+</Questions>

@@ -47,9 +47,12 @@ export default function StepFigure({src, alt, caption, steps}: Props): ReactNode
         ))}
       </div>
       <figcaption className={styles.caption}>
+        <div className={styles.text} aria-live="polite">
+          {step === 0 ? caption : steps[step - 1]}
+        </div>
         <div className={styles.controls}>
           {step > 0 && (
-            <button type="button" className={styles.button} onClick={back}>
+            <button type="button" className={clsx(styles.button, styles.back)} onClick={back}>
               ← Back
             </button>
           )}
@@ -57,9 +60,6 @@ export default function StepFigure({src, alt, caption, steps}: Props): ReactNode
           <button type="button" className={clsx(styles.button, styles.primary)} onClick={next}>
             {step === 0 ? 'Step through →' : step === n ? 'Show all' : 'Next →'}
           </button>
-        </div>
-        <div className={styles.text} aria-live="polite">
-          {step === 0 ? caption : steps[step - 1]}
         </div>
       </figcaption>
     </figure>

@@ -8,8 +8,6 @@ Environment setup stays outside the regions, at the bottom.
 """
 
 # region imports
-import os
-
 from openai import OpenAI
 # endregion imports
 
@@ -20,7 +18,7 @@ from grounded.models import model
 def first_call(client):
     # region request
     response = client.responses.create(
-        model=os.environ["CHAT_MODEL"],
+        model='gpt-5-mini',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             {"role": "user", "content": "Hi, my order number is 4471."},
@@ -34,7 +32,7 @@ def first_call(client):
 def second_call_alone(client):
     # region forgets
     response = client.responses.create(
-        model=os.environ["CHAT_MODEL"],
+        model='gpt-5-mini',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             {"role": "user", "content": "What is my order number?"},
@@ -48,7 +46,7 @@ def second_call_alone(client):
 def second_call_with_history(client, first):
     # region remembers
     response = client.responses.create(
-        model=os.environ["CHAT_MODEL"],
+        model='gpt-5-mini',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             # highlight-start
@@ -67,7 +65,7 @@ def second_call_with_history(client, first):
 def turn(client, history, text):
     history.append({"role": "user", "content": text})
     response = client.responses.create(
-        model=os.environ["CHAT_MODEL"],
+        model='gpt-5-mini',
         input=history,
         store=False,
     )
@@ -92,6 +90,4 @@ def main():
 
 
 if __name__ == "__main__":
-    load_env()
-    os.environ.setdefault("CHAT_MODEL", model("chat").id)  # default from .env.example
     main()

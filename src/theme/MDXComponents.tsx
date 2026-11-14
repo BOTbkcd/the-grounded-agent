@@ -1,11 +1,12 @@
 import MDXComponents from '@theme-original/MDXComponents';
 import type {ComponentProps} from 'react';
 import Model from '@site/src/components/Model';
-import {Highlight, Underline, Circle, Box, StrikeThrough} from '@site/src/components/Annotation';
+import {Highlight, Underline, Box, StrikeThrough} from '@site/src/components/Annotation';
 import Aside from '@site/src/components/Aside';
 import Note from '@site/src/components/Note';
 import Figure from '@site/src/components/Figure';
 import StepFigure from '@site/src/components/StepFigure';
+import {Questions, Q} from '@site/src/components/Questions';
 import Annotated from '@site/src/components/Annotated';
 
 function H1({children, ...props}: ComponentProps<'h1'>) {
@@ -25,12 +26,13 @@ export default {
   Model,
   Highlight,
   Underline,
-  Circle,
   Box,
   StrikeThrough,
   Aside,
   Note,
   Figure,
   StepFigure,
+  Questions,
+  Q,
   Annotated,
 };
