@@ -21,6 +21,11 @@
   min-width: 0;
 }
 
+/* The annotation frame already provides vertical spacing. */
+.code > :global(div) {
+  margin-top: 0;
+}
+
 /* The wrapped Docusaurus code block keeps its highlighting and copy button. */
 .code :global(.theme-code-block) {
   margin: 0;
