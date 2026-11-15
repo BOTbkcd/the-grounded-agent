@@ -21,9 +21,29 @@ The cache key includes the model and the dimensions.<Aside>If you switch from 15
 
 ## Note
 
-<Note label="gotcha">
-A callout with a handwritten tag. The body stays in the normal font, and can hold `code`.
+<Note type="math">
+Cost of a 50-turn chat at 1,000 tokens a turn: 1,000 × (1 + 2 + … + 50) = 1,275,000 input tokens.
 </Note>
+
+<Note type="pitfall">
+Editing an early message breaks the prompt cache from that point on.
+</Note>
+
+<Note type="verdict" value="situational">
+Use it when chunks are phrased very unlike the questions. On RepliQA prose: little gain, twice the latency.
+</Note>
+
+<Note type="pick" date="2026-11">
+As of 2026-11, I use the Responses API because it is OpenAI's current default.
+</Note>
+
+<Note label="one-off">
+A free label, for a callout that fits no type.
+</Note>
+
+## Aside types
+
+A plain margin note sits beside this sentence.<Aside>Plain asides add context: history, scale, a minor term.</Aside> A second sentence follows. Change `max_steps` to 1 and rerun the loop.<Aside type="try">Watch the trace stop after one tool call.</Aside> I keep the history in a plain list.<Aside type="design">A list is easy to print and inspect, which a database row is not.</Aside> The paragraph ends here.
 
 ## Figure
 

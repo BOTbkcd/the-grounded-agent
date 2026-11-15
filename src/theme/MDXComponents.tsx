@@ -12,7 +12,7 @@ import Annotated from '@site/src/components/Annotated';
 function H1({children, ...props}: ComponentProps<'h1'>) {
   return (
     <h1 {...props}>
-      <Underline color="blue" animate animationDuration={700}>
+      <Underline animate animationDuration={700}>
         {children}
       </Underline>
     </h1>

@@ -22,7 +22,7 @@ export type AnnotationProps = {
 
 const DEFAULT_COLOR: Record<Kind, ColorName> = {
   highlight: 'yellow',
-  underline: 'blue',
+  underline: 'yellow',
   box: 'blue',
   strike: 'red',
 };

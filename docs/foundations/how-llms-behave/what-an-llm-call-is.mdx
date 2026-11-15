@@ -37,8 +37,8 @@ The `user` message is what the person typed. The model is trained to favor your 
 disagree, though a determined user can still talk it round. Volume 3 comes back to
 that under prompt injection.
 
-What comes back is a `response`. `response.output_text` is the reply, and
-`response.usage` counts the tokens that went in and out. (Tokens get the next topic.)<Aside>Strip away the SDK and it is a `POST` to `/v1/responses` with your API key in a header. You could make the same call with `curl`.</Aside>
+What comes back is a `response`, also plain JSON.<Aside>Strip away the SDK and it is a `POST` to `/v1/responses` with your API key in a header. You could make the same call with `curl`.</Aside> `response.output_text` is the reply, and
+`response.usage` counts the tokens that went in and out. (Tokens get the next topic.)
 
 ## Asking a follow-up
 
@@ -58,8 +58,8 @@ request. Expect something like "I don't have access to your order number."
 {/* TODO: run. Paste the output of `uv run python -m snippets.foundations.llm_call` as a ```text block titled with that command. */}
 
 The model isn't being cautious here. Nothing carries over from one call to the next,
-because there is nothing to carry it. <Highlight>The model sees the `input` list and nothing
-else.</Highlight>
+because there is nothing to carry it. <Underline>The model sees the `input` list and nothing
+else.</Underline>
 
 So where does the chat app's memory come from?
 
@@ -71,7 +71,7 @@ with the new question:
 ```python file=snippets/foundations/llm_call.py#remembers
 ```
 
-The two highlighted lines are <Underline>the whole trick</Underline>. The first is what the user said
+The two highlighted lines are the whole trick. The first is what the user said
 before. The second is the model's own earlier reply, under a third role,
 `assistant`. You hand the model its own words back, because it has no other record
 of saying them.<Aside>Nothing checks that the model really wrote them, either. You can send an `assistant` message it never said, and it will carry on as if it had.</Aside>
@@ -120,7 +120,7 @@ That one fact drives a lot of backend decisions:
   chats eventually get trimmed, summarized or moved into retrieval. Volume 3 covers
   this as context engineering.
 
-So the model behaves less like a chat partner and more like a <Box>stateless function</Box>:
+So the model behaves less like a chat partner and more like a stateless function:
 messages in, one message out. (Not a *pure* function, though. The same input can give
 different answers, which is the topic after next.) Everything that looks like memory,
 from the chat history to the documents RAG retrieves later in this book, is something

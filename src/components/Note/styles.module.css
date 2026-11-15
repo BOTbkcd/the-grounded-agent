@@ -1,4 +1,5 @@
 .note {
+  --note-hue: var(--annot-red); /* tag color for free-label notes */
   position: relative;
   margin: 2rem 0 1.25rem;
   padding: 1.1rem 1rem 0.75rem;
@@ -16,7 +17,7 @@
   font-family: var(--font-hand);
   font-size: 1.05rem;
   line-height: 1.4;
-  color: var(--annot-red);
+  color: var(--note-hue);
   background: var(--ifm-background-color);
   border: 1px solid var(--paper-edge);
   border-radius: 3px;
@@ -29,4 +30,29 @@
 
 .body > :last-child {
   margin-bottom: 0;
+}
+
+/* Types: a subtle tint of the hue over the paper, and the tag in the hue. */
+.math,
+.pitfall,
+.verdict,
+.pick {
+  background: color-mix(in srgb, var(--note-hue) 7%, var(--paper));
+  border-color: color-mix(in srgb, var(--note-hue) 30%, var(--paper-edge));
+}
+
+.math {
+  --note-hue: var(--annot-blue);
+}
+
+.pitfall {
+  --note-hue: var(--annot-red);
+}
+
+.verdict {
+  --note-hue: var(--fd-primary);
+}
+
+.pick {
+  --note-hue: #a0a3ad;
 }

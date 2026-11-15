@@ -67,6 +67,7 @@
   --annot-red: #ef6671;
   --annot-blue: #68aaf4;
   --annot-green: #55c98a;
+  --annot-amber: #f0913c; /* design asides; kept apart from the underline yellow */
 
   /* Dark highlight swatches keep light text readable. */
   --annot-highlight-yellow: #604800;
