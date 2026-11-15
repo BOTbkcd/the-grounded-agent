@@ -7,10 +7,20 @@
 /* A paper card with a slightly wobbly, hand-cut edge. Cards alternate a tiny tilt
    so the stack looks placed by hand, not printed. */
 .card {
+  --question-outline: var(--paper-edge);
+  position: relative;
   background: var(--paper);
-  border: 1.5px solid var(--paper-edge);
-  border-radius: 0.9rem 0.45rem 0.8rem 0.5rem / 0.5rem 0.8rem 0.45rem 0.9rem;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: transform 0.15s;
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .card:nth-child(odd) {
@@ -23,7 +33,7 @@
 
 .card:hover,
 .card[open] {
-  border-color: var(--fd-primary);
+  --question-outline: var(--fd-primary);
   transform: none;
 }
 
@@ -48,6 +58,8 @@
 
 /* A small hand-drawn speech bubble. */
 .bubble {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: grid;
   place-items: center;
@@ -63,6 +75,8 @@
 }
 
 .ask {
+  position: relative;
+  z-index: 1;
   flex: 1;
   font-family: var(--font-hand);
   font-size: 1.2rem;
@@ -71,6 +85,8 @@
 }
 
 .toggle {
+  position: relative;
+  z-index: 1;
   flex: none;
   font-family: var(--font-hand);
   font-size: 1.5rem;
@@ -85,6 +101,8 @@
 }
 
 .answer {
+  position: relative;
+  z-index: 1;
   padding: 0 1rem 0.85rem 3.35rem;
 }
 

@@ -1,6 +1,10 @@
-import type {ReactNode} from 'react';
+import {useEffect, useRef, type ReactNode} from 'react';
 import clsx from 'clsx';
+import rough from 'roughjs';
 import styles from './styles.module.css';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const generator = rough.generator();
 
 type Verdict = 'worth-it' | 'situational' | 'skip';
 
@@ -43,8 +47,42 @@ function labelFor({type, value, date, label}: Omit<Props, 'children'>): string {
 /** A callout in the reading flow, with a handwritten tag naming its type. */
 export default function Note(props: Props): ReactNode {
   const {type, children} = props;
+  const noteRef = useRef<HTMLDivElement>(null);
+  const outlineRef = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const note = noteRef.current;
+    const svg = outlineRef.current;
+    if (!note || !svg) return;
+
+    const draw = () => {
+      const {width, height} = note.getBoundingClientRect();
+      if (width < 6 || height < 6) return;
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      const shape = generator.rectangle(3, 3, width - 6, height - 6, {
+        roughness: 1.2,
+        strokeWidth: 1.2,
+        seed: 7,
+      });
+      svg.replaceChildren(...generator.toPaths(shape).map(({d, strokeWidth}) => {
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', 'var(--note-outline)');
+        path.setAttribute('stroke-width', `${strokeWidth}`);
+        return path;
+      }));
+    };
+
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(note);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div role="note" className={clsx(styles.note, type && styles[type])}>
+    <div ref={noteRef} role="note" className={clsx(styles.note, type && styles[type])}>
+      <svg ref={outlineRef} className={styles.outline} aria-hidden="true" focusable="false" />
       <span className={styles.label}>{labelFor(props)}</span>
       <div className={styles.body}>{children}</div>
     </div>
