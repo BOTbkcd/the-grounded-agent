@@ -120,10 +120,10 @@ function renderRect(
   animationDuration: number,
   groupDelay: number,
   seed: number,
+  underlineOffset: number,
 ) {
   const opList: OpSet[] = [];
   const o = getOptions('single', seed);
-  const pad = 4;
   let strokeWidth = strokeWidthProp;
   const iterations = kind === 'highlight' ? 1 : 2;
 
@@ -140,7 +140,7 @@ function renderRect(
       break;
     }
     case 'underline': {
-      const y = rect.y + rect.h + pad;
+      const y = rect.y + rect.h + underlineOffset;
       for (let i = 0; i < iterations; i++) {
         opList.push(i % 2
           ? line(rect.x + rect.w, y, rect.x, y, o)
@@ -253,10 +253,11 @@ function RoughMark({
       if (!rects.length) return;
       if (withAnimation) ensureKeyframe();
       const totalWidth = rects.reduce((s, r) => s + r.w, 0);
+      const underlineOffset = el.closest('h1') && rects.length > 1 ? 0 : 4;
       let delay = 0;
       for (const rect of rects) {
         const rectDuration = withAnimation ? animationDuration * (rect.w / totalWidth) : 0;
-        renderRect(svg, rect, kind, colorValue, strokeWidth, withAnimation, rectDuration, delay, resolvedSeed);
+        renderRect(svg, rect, kind, colorValue, strokeWidth, withAnimation, rectDuration, delay, resolvedSeed, underlineOffset);
         delay += rectDuration;
       }
     };

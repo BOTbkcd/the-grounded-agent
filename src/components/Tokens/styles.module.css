@@ -1,0 +1,55 @@
+.figure {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+/* Five tints that repeat, so neighbouring tokens are always told apart. */
+.chip {
+  position: relative;
+  padding: 0.15rem 0.3rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre;
+  color: var(--fd-foreground);
+  border-radius: 0.25rem;
+  cursor: default;
+  outline: none;
+  transition: transform 0.12s;
+}
+
+.chip[data-tone='0'] { background: rgba(104, 170, 244, 0.22); }
+.chip[data-tone='1'] { background: rgba(240, 195, 66, 0.22); }
+.chip[data-tone='2'] { background: rgba(85, 201, 138, 0.22); }
+.chip[data-tone='3'] { background: rgba(180, 173, 255, 0.24); }
+.chip[data-tone='4'] { background: rgba(239, 102, 113, 0.22); }
+
+.space {
+  color: var(--fd-muted-foreground);
+  opacity: 0.7;
+}
+
+.chip:hover {
+  transform: translateY(-2px);
+}
+
+.count {
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  color: var(--fd-muted-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}

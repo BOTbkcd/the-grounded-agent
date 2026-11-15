@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from grounded.models import model
 from snippets.foundations.llm_call import (
     first_call,
     second_call_alone,
@@ -25,8 +26,8 @@ class FakeClient:
 
 
 @pytest.fixture(autouse=True)
-def chat_model(monkeypatch):
-    monkeypatch.setenv("CHAT_MODEL", "test-model")
+def book_model(monkeypatch):
+    monkeypatch.delenv("CHAT_MODEL", raising=False)  # compare against .env.example
 
 
 def test_first_call_sends_model_messages_and_store_false():
@@ -34,7 +35,8 @@ def test_first_call_sends_model_messages_and_store_false():
     first_call(client)
 
     body = client.bodies[0]
-    assert body["model"] == "test-model"
+    # Snippets write the model id literally; it must match the book's pick.
+    assert body["model"] == model("chat").id
     assert [m["role"] for m in body["input"]] == ["system", "user"]
     assert body["store"] is False
 

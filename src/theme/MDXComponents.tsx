@@ -6,6 +6,7 @@ import Aside from '@site/src/components/Aside';
 import Note from '@site/src/components/Note';
 import Figure from '@site/src/components/Figure';
 import StepFigure from '@site/src/components/StepFigure';
+import Tokens from '@site/src/components/Tokens';
 import {Questions, Q} from '@site/src/components/Questions';
 import Annotated from '@site/src/components/Annotated';
 
@@ -32,6 +33,7 @@ export default {
   Note,
   Figure,
   StepFigure,
+  Tokens,
   Questions,
   Q,
   Annotated,

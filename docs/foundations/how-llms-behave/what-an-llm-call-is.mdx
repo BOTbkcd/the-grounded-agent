@@ -2,8 +2,8 @@
 title: What an LLM call actually is
 sidebar_label: What an LLM call is
 sidebar_position: 1
-description: An LLM call is one HTTP request carrying a list of messages. The model keeps nothing between calls; in this book your code keeps the history and sends it each time.
-draft: true
+last_update:
+  date: 2026-10-3
 hide_table_of_contents: true
 ---
 
@@ -17,11 +17,11 @@ Let's check by making the calls ourselves.
 ## A single call
 
 Underneath, every call is one HTTP POST with a JSON body. The OpenAI client builds
-that body from the arguments you pass, so this is a whole call:
+that body from the arguments you pass, so these few lines are a complete call:
 
 <Annotated notes={[
-  {line: 4, text: 'The official OpenAI client. It reads OPENAI_API_KEY from the environment.'},
-  {line: 12, text: 'Asks OpenAI not to keep a copy, so our code is the only thing holding state.'},
+  {line: 3, text: <>The official OpenAI client. It reads <code>OPENAI_API_KEY</code> from the environment.</>},
+  {line: 11, text: 'Asks OpenAI not to keep a copy, so our code is the only thing holding state.'},
 ]}>
 
 ```python file=snippets/foundations/llm_call.py#imports,client,request
@@ -29,16 +29,16 @@ that body from the arguments you pass, so this is a whole call:
 
 </Annotated>
 
-`input` is a list of messages, and it's the part this topic is
-about. Each message has a role. The `system` message carries your instructions (OpenAI's
-newer docs call this role `developer`, and the API accepts both). 
+The argument that matters most is `input`, a list of messages. Each message has a
+role. The `system` message carries your instructions,<Aside>OpenAI's newer docs call this role `developer`, and the API accepts both.</Aside>
+and the `user` message carries what the person typed. When the two disagree, the
+model is trained to side with your instructions, though a determined user can still
+talk it round. Volume 3 comes back to that under prompt injection.
 
-The `user` message is what the person typed. The model is trained to favor your instructions when the two
-disagree, though a determined user can still talk it round. Volume 3 comes back to
-that under prompt injection.
-
-What comes back is a `response`, also plain JSON.<Aside>Strip away the SDK and it is a `POST` to `/v1/responses` with your API key in a header. You could make the same call with `curl`.</Aside> `response.output_text` is the reply, and
-`response.usage` counts the tokens that went in and out. (Tokens get the next topic.)
+What comes back, stored here in `first`, is a response object, also plain JSON.<Aside>Strip away the SDK and it is a `POST` to `/v1/responses` with your API key in a header. You could make the same call with `curl`.</Aside> Its `output_text` is the
+model's reply, and its `usage` counts the tokens that went in and came out. That
+count will matter by the end of this page; what a token actually is gets the whole
+next topic.
 
 ## Asking a follow-up
 
@@ -47,33 +47,32 @@ Now the user asks for their order number, so we send their question:
 ```python file=snippets/foundations/llm_call.py#forgets
 ```
 
-<details>
-<summary>Pause and think: what does the model answer?</summary>
+<Q pause ask="What does the model answer?">
 
 It has no idea. The order number was in the *first* request, and this is a different
 request. Expect something like "I don't have access to your order number."
 
-</details>
+</Q>
 
 {/* TODO: run. Paste the output of `uv run python -m snippets.foundations.llm_call` as a ```text block titled with that command. */}
 
-The model isn't being cautious here. Nothing carries over from one call to the next,
-because there is nothing to carry it. <Underline>The model sees the `input` list and nothing
+The model isn't being cautious or forgetful. It never saw the first request: each
+call arrives on its own, with nothing linking it to the calls before. <Underline>The model sees the `input` list and nothing
 else.</Underline>
 
 So where does the chat app's memory come from?
 
 ## Sending the history
 
-It comes from the app. To continue a conversation, you send the earlier turns along
+From the app itself. To continue a conversation, you send the earlier turns along
 with the new question:
 
 ```python file=snippets/foundations/llm_call.py#remembers
 ```
 
-The two highlighted lines are the whole trick. The first is what the user said
-before. The second is the model's own earlier reply, under a third role,
-`assistant`. You hand the model its own words back, because it has no other record
+The two highlighted lines are all that changed. The first is what the user said
+before. The second is the model's own earlier reply (`first.output_text`, from the first
+call), under a third role, `assistant`. You hand the model its own words back, because it has no other record
 of saying them.<Aside>Nothing checks that the model really wrote them, either. You can send an `assistant` message it never said, and it will carry on as if it had.</Aside>
 
 This time it answers 4471.
@@ -98,9 +97,9 @@ message, send everything, keep the reply for next time:
 ```python file=snippets/foundations/llm_call.py#turn
 ```
 
-(Plain chat only needs the reply text. Once the model starts calling tools, those
-calls and their results have to be carried forward too; the tool-calling topic shows
-how.)
+For plain chat, keeping the reply text is enough. Once the model starts calling
+tools, its tool calls and their results have to travel in the history too, and the
+tool-calling topic shows how.
 
 ## The catch
 
@@ -114,15 +113,15 @@ That one fact drives a lot of backend decisions:
 - You store the conversation, in a table, a cache or a LangGraph checkpointer
   (Part B). The model won't.
 - Any server can handle any turn, since the state travels in the request.
-- Each turn sends more tokens than the last. Providers often discount repeated tokens
-  they've cached, but the history still counts as input every time.
+- Each turn sends more tokens than the last, and all of them count as input.
 - The history can't grow forever. A model reads only so many tokens at once, so long
   chats eventually get trimmed, summarized or moved into retrieval. Volume 3 covers
   this as context engineering.
 
 So the model behaves less like a chat partner and more like a stateless function:
-messages in, one message out. (Not a *pure* function, though. The same input can give
-different answers, which is the topic after next.) Everything that looks like memory,
+messages in, one message out. It isn't a *pure* function, since the same input can
+give different answers (the topic after next explains why), but it keeps nothing
+between calls. Everything that looks like memory,
 from the chat history to the documents RAG retrieves later in this book, is something
 your code put in the list.
 

@@ -224,9 +224,9 @@ body {
   font-family: var(--font-hand);
   font-size: 2.75rem;
   font-weight: normal;
-  line-height: 1.2;
+  line-height: 1.4;
   color: var(--fd-foreground);
-  margin-bottom: 2rem;
+  margin-bottom: 1.7rem;
 }
 
 .theme-doc-markdown h2 {
@@ -513,4 +513,12 @@ blockquote {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--fd-muted-foreground);
+}
+
+/* A caption under a results table: what was run, when, with which versions. */
+.table-caption {
+  margin-top: -0.5rem;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  color: var(--fd-muted-foreground);
 }

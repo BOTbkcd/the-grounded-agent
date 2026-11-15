@@ -12,12 +12,11 @@ from openai import OpenAI
 # endregion imports
 
 from grounded.config import load_env
-from grounded.models import model
 
 
 def first_call(client):
     # region request
-    response = client.responses.create(
+    first = client.responses.create(
         model='gpt-5-mini',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
@@ -26,12 +25,12 @@ def first_call(client):
         store=False,
     )
     # endregion request
-    return response
+    return first
 
 
 def second_call_alone(client):
     # region forgets
-    response = client.responses.create(
+    followup = client.responses.create(
         model='gpt-5-mini',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
@@ -40,12 +39,12 @@ def second_call_alone(client):
         store=False,
     )
     # endregion forgets
-    return response
+    return followup
 
 
 def second_call_with_history(client, first):
     # region remembers
-    response = client.responses.create(
+    followup = client.responses.create(
         model='gpt-5-mini',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
@@ -58,7 +57,7 @@ def second_call_with_history(client, first):
         store=False,
     )
     # endregion remembers
-    return response
+    return followup
 
 
 # region turn
@@ -90,4 +89,5 @@ def main():
 
 
 if __name__ == "__main__":
+    load_env()  # reads OPENAI_API_KEY from .env
     main()

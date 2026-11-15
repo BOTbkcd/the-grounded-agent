@@ -1,0 +1,165 @@
+---
+title: Tokens, context windows and what a call costs
+sidebar_label: Tokens and context windows
+sidebar_position: 2
+description: Models read and bill in tokens, not words. How text becomes tokens, how big the book's corpus is in tokens, what a context window holds, and how to work out what a call costs.
+draft: true
+hide_table_of_contents: true
+---
+
+import results from '@site/experiments/results/foundations/tokens_in_repliqa.json';
+
+export const fmt = (n) => n.toLocaleString('en-US');
+export const docs = results.documents;
+export const order = results.samples.order;
+export const code = results.samples.code;
+
+# Tokens, context windows and what a call costs
+
+Every call in the last topic came back with a `usage` field counting tokens in and
+out. It's tempting to read "token" as "word". That's close, but not quite, and the
+gap between the two decides how much text fits in a call and what the call costs.
+
+## What a token is
+
+A model doesn't read letters or words. It reads *tokens*: chunks of text from a fixed
+vocabulary. Before your text reaches the model, a tokenizer splits
+it into those chunks. OpenAI publishes its tokenizers as a library, `tiktoken`, so we
+can do the splitting ourselves:
+
+<Annotated notes={[
+  {line: 3, text: 'Picks the tokenizer this model uses. Different model families use different ones.'},
+]}>
+
+```python file=snippets/foundations/tokens.py#imports,split
+```
+
+</Annotated>
+
+Let's split the order message from the last topic:
+
+```python file=snippets/foundations/tokens.py#call
+```
+
+<Tokens pieces={order.pieces} />
+
+Common words are single tokens, and each one carries the space in front of it:
+" my", " order". The number doesn't get that treatment. "4471" becomes a space, then
+"447", then "1", because this tokenizer splits digits into groups of at most three.
+
+Common code splits well too: `client`, `.responses` and `.create` are one token each.
+Rare strings don't. Look at the model name:
+
+<Tokens pieces={code.pieces} />
+
+`gpt-5-mini` takes {code.pieces.slice(code.pieces.indexOf('g'), code.pieces.indexOf('-mini') + 1).length} tokens on its own, because the vocabulary has no single piece for it
+and falls back to smaller ones. IDs, product codes and unusual names behave the same
+way. <Underline>A model reads, limits and bills everything in tokens, not
+words</Underline>, which is why the rest of this page counts in tokens.
+
+## How big is the book's corpus?
+
+To get a feel for real text, I counted tokens in every RepliQA document, question and
+answer with the same tokenizer. No API calls are involved, so you can rerun it for
+free with `uv run python -m experiments.foundations.tokens_in_repliqa`.
+
+| | Median | 90th percentile | Longest | All together |
+|---|---|---|---|---|
+| Documents ({fmt(docs.count)}) | {fmt(docs.median)} | {fmt(docs.p90)} | {fmt(docs.max)} | {fmt(docs.total)} |
+| Questions ({fmt(results.questions.count)}) | {results.questions.median} | {results.questions.p90} | {results.questions.max} | {fmt(results.questions.total)} |
+| Answers ({fmt(results.answers.count)}) | {results.answers.median} | {results.answers.p90} | {results.answers.max} | {fmt(results.answers.total)} |
+
+<p className="table-caption">Tokens per text. Run {results.run_date} with tiktoken {results.versions.tiktoken} ({results.versions.encoding}), RepliQA split {results.versions.split}.</p>
+
+Two things stand out. First, this English prose averages {results.tokens_per_word} tokens
+per word, so "a token is about a word" holds up for estimates, as long as you add a
+quarter.<Aside>Count words, multiply by {results.tokens_per_word}, and you have a budget estimate without loading a tokenizer.</Aside>
+
+Second, a single document is small, but <Underline>the whole corpus is {fmt(docs.total)}
+tokens</Underline>. That is far more than any model can read in one call, which is the
+whole reason retrieval exists: Volume 2 is about finding the few documents that matter
+and sending only those.
+
+## The context window
+
+Every model has a limit on how many tokens one call can hold: its *context window*.
+The part that surprises people is that input and output share it. Everything you
+send, and everything the model writes back, has to fit in the same budget.
+
+<Figure
+  src="/img/foundations/tokens-and-context/context-window.svg"
+  alt="A wide box labeled one context window. Inside, a group of input tokens, what you send: system prompt, chat history, documents and question. Next to it, a group of output tokens, what the model writes: reasoning and reply."
+  caption="Input and output come out of the same budget, so a long input leaves less room for the answer."
+/>
+
+This is where the growing history from the last topic ends up. Each turn adds to the
+input, and once input plus the expected output passes the window, the call fails. The
+window size depends on the model and changes with new releases, so check it on
+OpenAI's [models page](https://platform.openai.com/docs/models) rather than
+memorizing a number.
+
+## What a call costs
+
+Providers bill per token, and they price input and output separately. Output tokens
+usually cost several times more than input tokens, because the model has to generate
+them one at a time. Given a call's `usage` and the two prices from the provider's
+pricing page, the cost is one line:
+
+```python file=snippets/foundations/tokens.py#cost
+```
+
+<Note type="math">
+
+Take a typical question from the book's data, answered from its document. The input is
+the document plus the question: about {fmt(docs.median)} + {results.questions.median} =
+{fmt(docs.median + results.questions.median)} tokens. The written answer is about
+{results.answers.median} tokens.
+
+So the input is roughly {Math.round((docs.median + results.questions.median) / results.answers.median)}
+times longer than the answer. Even if each output token costs several times more, the
+input makes up most of the bill. That is why the sizes of what you *send* (documents,
+history) matter more than the length of the answer.
+
+</Note>
+
+That arithmetic leaves out one thing, and with the book's model it can be the biggest
+thing. <Model name="chat" /> is a reasoning model: before it writes the reply, it
+works through the problem in tokens you never see. Those tokens are billed as output.
+`usage` reports them separately:
+
+```python file=snippets/foundations/tokens.py#client,usage
+```
+
+{/* TODO: run. Paste the output of `uv run python -m snippets.foundations.tokens` as a ```text block titled with that command, then one sentence comparing reasoning tokens to the length of the visible reply. */}
+
+<Note type="pitfall">
+
+A short reply doesn't mean a cheap call. Reasoning tokens count in `output_tokens` even
+though their text never comes back. When a call costs more than its reply suggests,
+check `output_tokens_details.reasoning_tokens` first. The reasoning topic later in
+this part shows how to turn reasoning down when a task doesn't need it.
+
+</Note>
+
+## But wait…
+
+<Questions>
+
+<Q ask="Why doesn't my count match usage.input_tokens?">
+
+The API wraps each message in a few extra tokens that mark where it starts and who
+wrote it, so `usage` comes out a little higher than counting the raw text. Count locally
+when you need to stay under a budget, and leave a margin. For the bill, trust `usage`.
+
+</Q>
+
+<Q ask="Is a token the same for every model?">
+
+No. Each model family has its own tokenizer, so the same text gives different counts.
+Older OpenAI models used `cl100k_base`; the book's model uses
+`{results.versions.encoding}`. `encoding_for_model` picks the right one, which is why
+the snippet asks for the model by name instead of naming an encoding.
+
+</Q>
+
+</Questions>

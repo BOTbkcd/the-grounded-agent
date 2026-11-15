@@ -1,4 +1,5 @@
 import {useEffect, useRef, type ReactNode} from 'react';
+import clsx from 'clsx';
 import rough from 'roughjs';
 import styles from './styles.module.css';
 
@@ -18,8 +19,20 @@ export function Questions({children}: {children: ReactNode}): ReactNode {
   return <div className={styles.list}>{children}</div>;
 }
 
-/** One question card. `ask` is one short line; the answer is the body. */
-export function Q({ask, children}: {ask: ReactNode; children: ReactNode}): ReactNode {
+type QProps = {
+  /** One short line. */
+  ask: ReactNode;
+  /**
+   * A "Pause and think" card on its own in the page, before a reveal: it gets a
+   * handwritten "pause and think" tag, so it reads as "stop and guess", not as a
+   * stray FAQ entry.
+   */
+  pause?: boolean;
+  children: ReactNode;
+};
+
+/** One question card. The answer is the body, hidden until the reader opens it. */
+export function Q({ask, pause, children}: QProps): ReactNode {
   const cardRef = useRef<HTMLDetailsElement>(null);
   const outlineRef = useRef<SVGSVGElement>(null);
 
@@ -55,8 +68,9 @@ export function Q({ask, children}: {ask: ReactNode; children: ReactNode}): React
   }, []);
 
   return (
-    <details ref={cardRef} className={styles.card}>
+    <details ref={cardRef} className={clsx(styles.card, pause && styles.pause)}>
       <summary className={styles.summary}>
+        {pause && <span className={styles.tag}>pause and think</span>}
         <svg ref={outlineRef} className={styles.outline} aria-hidden="true" focusable="false" />
         <span className={styles.bubble} aria-hidden="true">
           ?

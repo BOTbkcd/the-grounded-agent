@@ -154,6 +154,7 @@ dependencies = [
     { name = "pyarrow" },
     { name = "python-dotenv" },
     { name = "qdrant-client" },
+    { name = "tiktoken" },
 ]
 
 [package.dev-dependencies]
@@ -173,6 +174,7 @@ requires-dist = [
     { name = "pyarrow", specifier = "==26.0.1" },
     { name = "python-dotenv", specifier = "==1.2.4" },
     { name = "qdrant-client", specifier = "==1.20.0" },
+    { name = "tiktoken", specifier = "==0.14.0" },
 ]
 
 [package.metadata.requires-dev]
