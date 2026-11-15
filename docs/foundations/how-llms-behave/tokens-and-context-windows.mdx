@@ -11,7 +11,6 @@ import results from '@site/experiments/results/foundations/tokens_in_repliqa.jso
 
 export const fmt = (n) => n.toLocaleString('en-US');
 export const docs = results.documents;
-export const order = results.samples.order;
 export const code = results.samples.code;
 
 # Tokens, context windows and what a call costs
@@ -41,27 +40,28 @@ Let's split the order message from the last topic:
 ```python file=snippets/foundations/tokens.py#call
 ```
 
-<Tokens pieces={order.pieces} />
+<Figure
+  src="/img/foundations/tokens-and-context/token-split.svg"
+  alt="The text “Hi, my order number is 4471.” is split into ten tokens shown in one row. A middle dot marks a leading space, and 4471 becomes 447 followed by 1."
+  caption="One box per token; a middle dot marks a leading space."
+/>
 
 Common words are single tokens, and each one carries the space in front of it:
 " my", " order". The number doesn't get that treatment. "4471" becomes a space, then
 "447", then "1", because this tokenizer splits digits into groups of at most three.
 
-Common code splits well too: `client`, `.responses` and `.create` are one token each.
-Rare strings don't. Look at the model name:
-
-<Tokens pieces={code.pieces} />
-
-`gpt-5-mini` takes {code.pieces.slice(code.pieces.indexOf('g'), code.pieces.indexOf('-mini') + 1).length} tokens on its own, because the vocabulary has no single piece for it
-and falls back to smaller ones. IDs, product codes and unusual names behave the same
-way. <Underline>A model reads, limits and bills everything in tokens, not
+<Underline>A model reads, limits and bills everything in tokens, not
 words</Underline>, which is why the rest of this page counts in tokens.
 
 ## How big is the book's corpus?
 
-To get a feel for real text, I counted tokens in every RepliQA document, question and
-answer with the same tokenizer. No API calls are involved, so you can rerun it for
-free with `uv run python -m experiments.foundations.tokens_in_repliqa`.
+Short examples only go so far, so let's measure real text. The book's examples run on
+RepliQA, a public dataset of made-up documents (news stories, company policies, local
+events and more), each with questions written about it.<Aside>Because the documents are invented, no model can know them in advance, which matters once the book starts testing retrieval.</Aside>
+I counted the tokens in every document, question and answer in it with the same
+tokenizer. Counting needs no API calls, so
+[the counting script](https://github.com/BOTbkcd/agentic-ai-book/blob/main/experiments/foundations/tokens_in_repliqa.py)
+is free to rerun.
 
 | | Median | 90th percentile | Longest | All together |
 |---|---|---|---|---|
@@ -88,7 +88,7 @@ send, and everything the model writes back, has to fit in the same budget.
 
 <Figure
   src="/img/foundations/tokens-and-context/context-window.svg"
-  alt="A wide box labeled one context window. Inside, a group of input tokens, what you send: system prompt, chat history, documents and question. Next to it, a group of output tokens, what the model writes: reasoning and reply."
+  alt="One context window holds two side-by-side columns. The input column stacks system prompt, chat history, documents and question. The output column stacks reasoning and reply."
   caption="Input and output come out of the same budget, so a long input leaves less room for the answer."
 />
 
@@ -130,7 +130,7 @@ works through the problem in tokens you never see. Those tokens are billed as ou
 ```python file=snippets/foundations/tokens.py#client,usage
 ```
 
-{/* TODO: run. Paste the output of `uv run python -m snippets.foundations.tokens` as a ```text block titled with that command, then one sentence comparing reasoning tokens to the length of the visible reply. */}
+{/* TODO: run. Paste the output of this call as a ```text block titled "Output", then one sentence comparing reasoning tokens to the length of the visible reply. */}
 
 <Note type="pitfall">
 
@@ -153,12 +153,12 @@ when you need to stay under a budget, and leave a margin. For the bill, trust `u
 
 </Q>
 
-<Q ask="Is a token the same for every model?">
+<Q ask="So how do I make a call cheaper?">
 
-No. Each model family has its own tokenizer, so the same text gives different counts.
-Older OpenAI models used `cl100k_base`; the book's model uses
-`{results.versions.encoding}`. `encoding_for_model` picks the right one, which is why
-the snippet asks for the model by name instead of naming an encoding.
+Send less. Input is most of the bill, so trimming old chat turns and sending fewer,
+shorter documents saves more than asking for shorter answers. After that, keep the
+start of your input the same from call to call, so the provider's cache can discount
+it, and turn down reasoning when the task is simple.
 
 </Q>
 
