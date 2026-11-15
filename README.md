@@ -1,7 +1,7 @@
 # The Grounded Agent: A Practical Guide to RAG and Agentic AI
 
 An open-source book on building RAG systems and agents. Every technique is
-measured on the same data and gets a verdict.
+measured on the same data, and each page says what I'd use and when.
 
 Read it: https://BOTbkcd.github.io/agentic-ai-book/
 
@@ -12,7 +12,7 @@ Spotted a mistake or want a topic covered? Open an issue. See
 - `docs/` the book
 - `grounded/` shared Python code (config, data loading, embedding cache)
 - `snippets/` tested code shown in the pages
-- `experiments/` scripts behind each verdict
+- `experiments/` scripts behind each measured claim
 - `data/` the RepliQA split and the model versions file
 - `plugins/` the code-import plugin for the site
 

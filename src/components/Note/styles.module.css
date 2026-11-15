@@ -53,9 +53,7 @@
 
 /* Types: a subtle tint of the hue over the paper, and the tag in the hue. */
 .math,
-.pitfall,
-.verdict,
-.pick {
+.pitfall {
   background: color-mix(in srgb, var(--note-hue) 7%, var(--paper));
   --note-outline: color-mix(in srgb, var(--note-hue) 30%, var(--paper-edge));
 }
@@ -66,12 +64,4 @@
 
 .pitfall {
   --note-hue: var(--annot-red);
-}
-
-.verdict {
-  --note-hue: var(--fd-primary);
-}
-
-.pick {
-  --note-hue: #a0a3ad;
 }

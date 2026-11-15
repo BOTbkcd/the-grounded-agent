@@ -16,15 +16,10 @@ HTTP API, you have what you need.
 
 Most guides list techniques and stop there. This one picks. Every technique is run
 on the same data with the same models, measured for quality, cost and latency, and
-compared with a baseline that has no retrieval. Then it gets a verdict.
+compared with a baseline that has no retrieval. Then I tell you what I'd use, when,
+and what I'd skip.
 
-## Verdicts
-
-- **Worth it.** Use it by default.
-- **Situational.** Use it when a specific condition holds. The page says which.
-- **Skip.** It did not pay for itself. The page says why and what to use instead.
-
-A verdict is my reading of the measurements on this book's dataset. Your data may
+Those calls are my reading of the measurements on this book's dataset. Your data may
 differ, so the experiments are there to rerun.
 
 ## Three volumes
@@ -52,7 +47,7 @@ Code comes in three tiers:
 1. **Snippets** in the pages. They are pulled from real files that are tested, never
    typed into the page.
 2. **Experiments** in `experiments/`. Scripts that print the numbers behind each
-   verdict. You can rerun them, but you never have to: the pages show the results.
+   claim. You can rerun them, but you never have to: the pages show the results.
 3. **Capstones.** Two complete projects, one at the end of Volume 2 and one at the end
    of Volume 3.
 
