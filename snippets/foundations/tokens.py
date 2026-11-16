@@ -24,6 +24,17 @@ def tokens(text):
 # endregion split
 
 
+# region growth
+def input_per_call(chat):
+    sizes, sent = [], 0
+    for message in chat:
+        sent += len(enc.encode(message["content"]))
+        if message["role"] == "user":
+            sizes.append(sent)
+    return sizes
+# endregion growth
+
+
 def ask(client):
     # region usage
     reply = client.responses.create(

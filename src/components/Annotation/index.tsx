@@ -253,7 +253,7 @@ function RoughMark({
       if (!rects.length) return;
       if (withAnimation) ensureKeyframe();
       const totalWidth = rects.reduce((s, r) => s + r.w, 0);
-      const underlineOffset = el.closest('h1') && rects.length > 1 ? 0 : 4;
+      const underlineOffset = el.closest('h1') && rects.length > 1 ? 0 : 3;
       let delay = 0;
       for (const rect of rects) {
         const rectDuration = withAnimation ? animationDuration * (rect.w / totalWidth) : 0;

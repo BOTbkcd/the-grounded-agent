@@ -2,16 +2,11 @@
 title: Tokens, context windows and what a call costs
 sidebar_label: Tokens and context windows
 sidebar_position: 2
-description: Models read and bill in tokens, not words. How text becomes tokens, how big the book's corpus is in tokens, what a context window holds, and how to work out what a call costs.
-draft: true
+description: Models read and bill in tokens, not words. How text becomes tokens, why a chat's input grows with every turn, what a context window holds, and how to work out what a call costs.
 hide_table_of_contents: true
+last_update:
+  date: 2026-10-5
 ---
-
-import results from '@site/experiments/results/foundations/tokens_in_repliqa.json';
-
-export const fmt = (n) => n.toLocaleString('en-US');
-export const docs = results.documents;
-export const code = results.samples.code;
 
 # Tokens, context windows and what a call costs
 
@@ -51,34 +46,34 @@ Common words are single tokens, and each one carries the space in front of it:
 "447", then "1", because this tokenizer splits digits into groups of at most three.
 
 <Underline>A model reads, limits and bills everything in tokens, not
-words</Underline>, which is why the rest of this page counts in tokens.
+words</Underline>, which is why the rest of this page counts in tokens.<Aside>For a quick estimate without a tokenizer, count the words and add a quarter: English prose runs at about 1.25 tokens per word.</Aside>
 
-## How big is the book's corpus?
+## How a conversation grows
 
-Short examples only go so far, so let's measure real text. The book's examples run on
-RepliQA, a public dataset of made-up documents (news stories, company policies, local
-events and more), each with questions written about it.<Aside>Because the documents are invented, no model can know them in advance, which matters once the book starts testing retrieval.</Aside>
-I counted the tokens in every document, question and answer in it with the same
-tokenizer. Counting needs no API calls, so
-[the counting script](https://github.com/BOTbkcd/agentic-ai-book/blob/main/experiments/foundations/tokens_in_repliqa.py)
-is free to rerun.
+The last topic ended with a chat that works by sending the whole history on
+every call. That fixes the forgetting, and it has a price we can now count.
 
-| | Median | 90th percentile | Longest | All together |
-|---|---|---|---|---|
-| Documents ({fmt(docs.count)}) | {fmt(docs.median)} | {fmt(docs.p90)} | {fmt(docs.max)} | {fmt(docs.total)} |
-| Questions ({fmt(results.questions.count)}) | {results.questions.median} | {results.questions.p90} | {results.questions.max} | {fmt(results.questions.total)} |
-| Answers ({fmt(results.answers.count)}) | {results.answers.median} | {results.answers.p90} | {results.answers.max} | {fmt(results.answers.total)} |
+Every message stays in the history, so each later call sends it again. A call's
+input is a running total of everything said so far. Counting it takes a few
+lines, with the same `enc` as before:
 
-<p className="table-caption">Tokens per text. Run {results.run_date} with tiktoken {results.versions.tiktoken} ({results.versions.encoding}), RepliQA split {results.versions.split}.</p>
 
-Two things stand out. First, this English prose averages {results.tokens_per_word} tokens
-per word, so "a token is about a word" holds up for estimates, as long as you add a
-quarter.<Aside>Count words, multiply by {results.tokens_per_word}, and you have a budget estimate without loading a tokenizer.</Aside>
+<StepFigure
+  src="/img/foundations/tokens-and-context/conversation-growth"
+  alt="Four stacks of message blocks, one per call, growing taller from left to right. Call 1 holds the system prompt and question 1. Each later call holds everything from the call before it plus the previous reply and a new question. In the last frame, system prompt and question 1 are circled in red in all four stacks."
+  caption="The first call's input rides along on every call, so the bill grows faster than the chat."
+  steps={[
+    'Assume each turn adds 10 tokens. Call 1 sends 10; cumulative input: 10.',
+    'Call 2 sends 20; cumulative input: 10 + 20 = 30.',
+    'Call 3 sends 30; cumulative input: 10 + 20 + 30 = 60.',
+    <>Call 4 sends 40; cumulative input: 100.<br />n calls send 10 × (1 + 2 + … + n) ≈ 5n² tokens, so the bill grows quadratically.</>,
+  ]}
+/>
 
-Second, a single document is small, but <Underline>the whole corpus is {fmt(docs.total)}
-tokens</Underline>. That is far more than any model can read in one call, which is the
-whole reason retrieval exists: Volume 2 is about finding the few documents that matter
-and sending only those.
+Each call is only a little bigger than the one before, but it carries every turn
+before it. <Underline>Double the length of a chat and its input bill roughly
+quadruples</Underline>: there are twice as many calls, and each one resends a
+history twice as long.
 
 ## The context window
 
@@ -92,8 +87,7 @@ send, and everything the model writes back, has to fit in the same budget.
   caption="Input and output come out of the same budget, so a long input leaves less room for the answer."
 />
 
-This is where the growing history from the last topic ends up. Each turn adds to the
-input, and once input plus the expected output passes the window, the call fails. The
+This is where that growing input ends up. Each turn adds to it, and once input plus the expected output passes the window, the call fails. The
 window size depends on the model and changes with new releases, so check it on
 OpenAI's [models page](https://platform.openai.com/docs/models) rather than
 memorizing a number.
@@ -110,15 +104,12 @@ pricing page, the cost is one line:
 
 <Note type="math">
 
-Take a typical question from the book's data, answered from its document. The input is
-the document plus the question: about {fmt(docs.median)} + {results.questions.median} =
-{fmt(docs.median + results.questions.median)} tokens. The written answer is about
-{results.answers.median} tokens.
+As a rough average, calls use 3–10 input tokens for every output token. The
+exact ratio varies with the conversation.
 
-So the input is roughly {Math.round((docs.median + results.questions.median) / results.answers.median)}
-times longer than the answer. Even if each output token costs several times more, the
-input makes up most of the bill. That is why the sizes of what you *send* (documents,
-history) matter more than the length of the answer.
+Even if each output token costs several times more, the input makes up most of
+the bill. That is why the size of what you *send* (history, documents) matters
+more than the length of the answer.
 
 </Note>
 
@@ -155,10 +146,15 @@ when you need to stay under a budget, and leave a margin. For the bill, trust `u
 
 <Q ask="So how do I make a call cheaper?">
 
-Send less. Input is most of the bill, so trimming old chat turns and sending fewer,
-shorter documents saves more than asking for shorter answers. After that, keep the
-start of your input the same from call to call, so the provider's cache can discount
-it, and turn down reasoning when the task is simple.
+You can lower a call's cost by:
+
+- Trimming irrelevant chat history and documents.
+- Asking for concise replies and using less reasoning for simple tasks.
+- Reusing a prompt prefix: put stable instructions and examples first, then add
+  changing user content. If your provider supports prompt caching, an unchanged,
+  eligible prefix can be reused.
+- Checking `usage` and your model's prices to see whether input, output, or
+  reasoning tokens drive the cost.
 
 </Q>
 
