@@ -1,0 +1,26 @@
+{
+  "run_date": "2026-11-16",
+  "versions": {
+    "openai": "3.49.0",
+    "model": "gpt-6-luna"
+  },
+  "question": "Which fashion retailer launched the 'Circular Collection' to accompany their digital sustainability campaign?",
+  "gold": "ASOS.",
+  "closed": "It was **C&A**, which launched the “Circular Collection” alongside its digital sustainability campaign.",
+  "repeat": [
+    "C&A launched the “Circular Collection” alongside its digital sustainability campaign.",
+    "C&A launched the “Circular Collection” alongside its digital sustainability campaign.",
+    "C&A launched the “Circular Collection” alongside its **#WearTheChange** digital sustainability campaign."
+  ],
+  "careful": {
+    "circular": "I don’t know.",
+    "feedback": "Feedback Loop’s goal is to help product teams build better products by bringing customer feedback into the development process. It was founded by Rob Holland."
+  },
+  "feedback_question": "What is the goal of Feedback Loop Inc. and who founded it?",
+  "feedback_gold": "Feedback Loop Inc., founded by Michael Roberts on September 28, 2023, aims to provide teachers with real-time data analytics about student performance.",
+  "grounded": "ASOS launched the “Circular Collection” alongside its digital sustainability campaign.",
+  "cutoff": {
+    "prompt": "Who won the most recent men's FIFA World Cup? One sentence.",
+    "answer": "Argentina won the most recent men’s FIFA World Cup, in 2022."
+  }
+}

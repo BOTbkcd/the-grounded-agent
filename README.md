@@ -1,7 +1,7 @@
 # The Grounded Agent: A Practical Guide to RAG and Agentic AI
 
-An open-source book on building RAG systems and agents. Every technique is
-measured on the same data, and each page says what I'd use and when.
+An open-source book on building RAG systems and agents. Each page says what I'd
+use and when, and the reasons come from real runs on the same data and models.
 
 Read it: https://BOTbkcd.github.io/agentic-ai-book/
 

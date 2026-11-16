@@ -1,0 +1,152 @@
+---
+title: Hallucination and knowledge cutoffs
+sidebar_label: Hallucination and cutoffs
+sidebar_position: 3
+description: A model answers questions about documents it has never seen, in the same confident voice it uses for facts it knows. Why telling it not to guess isn't enough, why handing it the document works, and why a knowledge cutoff makes the same problem for facts that change.
+draft: true
+hide_table_of_contents: true
+last_update:
+  date: 2026-11-16
+---
+
+import ex from '@site/experiments/results/foundations/hallucination.json';
+
+export const plain = (text) => text.replaceAll('**', '');
+
+# Hallucination and knowledge cutoffs
+
+You would expect a model that doesn't know something to say so. Let's test that with a
+question it cannot know the answer to.
+
+## Asking about a document it never saw
+
+The book's dataset is [RepliQA](https://github.com/ServiceNow/repliqa): a few thousand short news-style documents about made-up
+companies, people and events, each with questions about it. Because the documents are
+fiction, no model has seen them. A model asked about one can't remember the answer. The
+only way to get it is to read the document.
+
+Here is a question from one of them. It names a collection and a campaign and asks which
+retailer launched them. We send it as it is, with no document, which is called
+closed-book.<Aside>Closed-book question answering (CBQA) is the research name for asking a model a question with no document and no search, so it can only use what it learned in training. With the source text supplied it is open-book. The RAG volume's experiments that score answers include a closed-book run.</Aside>
+
+```python file=snippets/foundations/hallucination.py#imports,client,closed_book
+```
+
+<Q pause ask="The model has never seen this document. What does it answer?">
+
+It names a retailer. The question is shaped like one that has an answer, and nothing in
+the model tells it that this one is about a text it can't see.
+
+</Q>
+
+```text title="Output"
+It was **C&A**, which launched the 'Circular Collection' alongside its digital sustainability campaign.
+```
+
+It sounds sure of itself. Is it right? Asking again won't settle it, because sometimes
+the answer changes from call to call and sometimes the same retailer comes back every
+time. Let's ask three more times, keeping every answer:
+
+```python file=snippets/foundations/hallucination.py#again
+```
+
+> <ul>
+>   {ex.repeat.map((a, i) => (
+>     <li key={i}>{plain(a)}</li>
+>   ))}
+> </ul>
+
+The document's answer is {ex.gold} Every reply is flat and specific, with no hedge, and
+a model that repeats itself isn't any likelier to be right. <Underline>A made-up answer
+reads exactly like a correct one.</Underline> That is hallucination: text that sounds
+supported and isn't.
+
+## Telling the model not to guess
+
+The obvious fix is an instruction. Let's add a system message to the same question, and
+to a second one from the dataset:
+
+```python file=snippets/foundations/hallucination.py#careful
+```
+
+On the first question it does what we asked:
+
+> {ex.careful.circular}
+
+On the second it doesn't:
+
+> {ex.careful.feedback}
+
+The document says: {ex.feedback_gold} The instruction asks the model to judge whether it
+is sure, and here it judged wrongly. It worked on one question and failed on the other,
+so <Underline>"don't guess" is a nudge, not a guarantee.</Underline>
+
+<Note type="pitfall">
+
+A wrong answer with a specific name, date or number in it is the dangerous kind. It can
+be quoted, searched for and repeated, and it passes any check that only asks whether the
+answer sounds plausible. Spot it by finding the claim in the source. If you can't, treat
+it as invented.
+
+</Note>
+
+## Putting the document in the call
+
+The reliable fix is not to ask the model to know. Hand it the text. RepliQA ships as a
+file in the book's repo, one document per line, and the question above was written about
+the document with the id `judyzhpj`:
+
+```python file=snippets/foundations/hallucination.py#document
+```
+
+> {ex.grounded}
+
+<Figure
+  src="/img/foundations/hallucination/closed-vs-open-book.svg"
+  alt="Two flow diagrams side by side. Closed book: a question goes to the model, which answers from training, and the result is a fluent answer that may be invented, drawn in red. Open book: the question and the document both go to the model, and the result is an answer read from the document, drawn in green."
+  caption="The only change is what rides along with the question."
+/>
+
+Retrieval-augmented generation (RAG) is this idea at scale: when the right text is one of
+a million, finding it is the hard part, and most of this book is about doing that well.
+The context window from the last topic is why you can't simply hand over everything.
+
+## Knowledge cutoffs
+
+The same problem exists for facts that change. A model learns from text up to a date, its
+training cutoff, and has nothing after it. Providers publish the date on each model's
+page, for example OpenAI's [models page](https://platform.openai.com/docs/models). Ask
+about something newer than that:
+
+> *{ex.cutoff.prompt}*
+>
+> {ex.cutoff.answer}
+
+That is the 2022 tournament. As of {ex.run_date}, the 2026 one has been played.<Aside>This answer will go out of date the moment a newer model arrives. The point is that the answer is stale and sounds the same as a current one.</Aside>
+
+<Underline>A stale answer sounds exactly like a current one.</Underline> So anything that
+changes (prices, versions, office holders, results) goes into the call as text, the same
+fix as the document above. As of 2026-11, that is what I do whatever the model claims to
+know.
+
+## But wait…
+
+<Questions>
+
+<Q ask="Can I spot a hallucination from the answer alone?">
+
+No. The wrong retailer and the wrong founder above read like the right ones. You need the
+source to check against, which is why Volume 2 scores answers for faithfulness to the
+retrieved text, and why citations point back into the document.
+
+</Q>
+
+<Q ask="Could the model have trained on RepliQA?">
+
+It could, and the closed-book call is how you would find out: a model that had seen the
+documents would name ASOS without being shown one. Here it doesn't. Whenever you swap in
+a different model or dataset, ask a few closed-book questions first.
+
+</Q>
+
+</Questions>

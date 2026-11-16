@@ -22,7 +22,7 @@ it into those chunks. OpenAI publishes its tokenizers as a library, `tiktoken`, 
 can do the splitting ourselves:
 
 <Annotated notes={[
-  {line: 3, text: 'Picks the tokenizer this model uses. Different model families use different ones.'},
+  {line: 3, text: "The tokenizer that OpenAI's recent models use. Other model families use different ones, and tiktoken often lags behind new model names, so we ask for it by name."},
 ]}>
 
 ```python file=snippets/foundations/tokens.py#imports,split
@@ -54,9 +54,8 @@ The last topic ended with a chat that works by sending the whole history on
 every call. That fixes the forgetting, and it has a price we can now count.
 
 Every message stays in the history, so each later call sends it again. A call's
-input is a running total of everything said so far. Counting it takes a few
-lines, with the same `enc` as before:
-
+input is a running total of everything said so far. Here is the arithmetic for a chat
+where every turn adds 10 tokens:
 
 <StepFigure
   src="/img/foundations/tokens-and-context/conversation-growth"

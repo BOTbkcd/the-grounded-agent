@@ -120,7 +120,7 @@ That one fact drives a lot of backend decisions:
 
 So the model behaves less like a chat partner and more like a stateless function:
 messages in, one message out. It isn't a *pure* function, since the same input can
-give different answers (the topic after next explains why), but it keeps nothing
+give different answers,<Aside>The model draws each token from a probability distribution instead of always taking the likeliest one. Non-reasoning models take a `temperature` setting that controls the draw. The reasoning models, including this book's, reject it.</Aside> but it keeps nothing
 between calls. Everything that looks like memory,
 from the chat history to the documents RAG retrieves later in this book, is something
 your code put in the list.

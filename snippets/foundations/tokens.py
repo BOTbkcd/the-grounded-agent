@@ -15,7 +15,7 @@ from openai import OpenAI
 from grounded.config import load_env
 
 # region split
-enc = tiktoken.encoding_for_model("gpt-5-mini")
+enc = tiktoken.get_encoding("o200k_base")
 
 def tokens(text):
     ids = enc.encode(text)
@@ -24,21 +24,10 @@ def tokens(text):
 # endregion split
 
 
-# region growth
-def input_per_call(chat):
-    sizes, sent = [], 0
-    for message in chat:
-        sent += len(enc.encode(message["content"]))
-        if message["role"] == "user":
-            sizes.append(sent)
-    return sizes
-# endregion growth
-
-
 def ask(client):
     # region usage
     reply = client.responses.create(
-        model="gpt-5-mini",
+        model="gpt-6-luna",
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             {"role": "user", "content": "Hi, my order number is 4471. Where is it?"},

@@ -17,7 +17,7 @@ from grounded.config import load_env
 def first_call(client):
     # region request
     first = client.responses.create(
-        model='gpt-5-mini',
+        model='gpt-6-luna',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             {"role": "user", "content": "Hi, my order number is 4471."},
@@ -31,7 +31,7 @@ def first_call(client):
 def second_call_alone(client):
     # region forgets
     followup = client.responses.create(
-        model='gpt-5-mini',
+        model='gpt-6-luna',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             {"role": "user", "content": "What is my order number?"},
@@ -45,7 +45,7 @@ def second_call_alone(client):
 def second_call_with_history(client, first):
     # region remembers
     followup = client.responses.create(
-        model='gpt-5-mini',
+        model='gpt-6-luna',
         input=[
             {"role": "system", "content": "You help shop customers. Be brief."},
             # highlight-start
@@ -64,7 +64,7 @@ def second_call_with_history(client, first):
 def turn(client, history, text):
     history.append({"role": "user", "content": text})
     response = client.responses.create(
-        model='gpt-5-mini',
+        model='gpt-6-luna',
         input=history,
         store=False,
     )
