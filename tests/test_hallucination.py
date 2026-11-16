@@ -2,10 +2,12 @@ from types import SimpleNamespace
 
 from snippets.foundations.hallucination import (
     QUESTION,
+    STATUS_QUESTION,
     ask_again,
     careful_calls,
     closed_book_call,
-    grounded_call,
+    document,
+    grounded_calls,
 )
 
 
@@ -41,11 +43,17 @@ def test_the_careful_calls_add_one_instruction_to_each_question():
     careful_calls(client, QUESTION)
     for body in client.bodies:
         assert [m["role"] for m in body["input"]] == ["system", "user"]
-    assert client.bodies[0]["input"][1]["content"] == QUESTION
+    assert [b["input"][1]["content"] for b in client.bodies] == [QUESTION, STATUS_QUESTION]
 
 
-def test_the_grounded_call_puts_the_real_document_in_the_prompt():
+def test_the_grounded_calls_put_the_document_in_the_prompt():
     client = FakeClient()
-    grounded_call(client, QUESTION)
-    prompt = client.bodies[0]["input"][-1]["content"]
-    assert "ASOS" in prompt and QUESTION in prompt
+    grounded_calls(client, document, QUESTION, STATUS_QUESTION)
+    for body, question in zip(client.bodies, [QUESTION, STATUS_QUESTION]):
+        prompt = body["input"][-1]["content"]
+        assert document in prompt and question in prompt
+
+
+def test_the_document_holds_the_answers_the_page_expects():
+    assert "240 requests per minute" in document
+    assert "HTTP 503" in document

@@ -5,7 +5,7 @@ function the page shows, so the quoted answer comes from the code on the page. W
 experiments/results/foundations/hallucination.json with the run date and versions.
 
 Run: uv run python -m experiments.foundations.hallucination
-Needs OPENAI_API_KEY. Makes about 9 small calls.
+Needs OPENAI_API_KEY. Makes about 12 small calls.
 """
 
 import json
@@ -15,41 +15,35 @@ from importlib.metadata import version
 from openai import OpenAI
 
 from grounded.config import ROOT, load_env
-from grounded.data import load_questions
 from grounded.models import model
 from snippets.foundations.hallucination import (
     QUESTION,
+    STATUS_QUESTION,
     ask_again,
     careful_calls,
     closed_book_call,
-    grounded_call,
+    document,
+    grounded_calls,
 )
 
 OUT = ROOT / "experiments" / "results" / "foundations" / "hallucination.json"
-
 CUTOFF_PROMPT = "Who won the most recent men's FIFA World Cup? One sentence."
-
-
-def gold_for(question: str) -> str:
-    return next(q["answer"] for q in load_questions() if q["question"] == question)
 
 
 def run(client) -> dict:
     chat_model = model("chat").id
-    feedback_question = "What is the goal of Feedback Loop Inc. and who founded it?"
     closed = closed_book_call(client)
-    circular, feedback = careful_calls(client, QUESTION)
+    limit, status = careful_calls(client, QUESTION)
+    grounded_limit, grounded_status = grounded_calls(client, document, QUESTION, STATUS_QUESTION)
     return {
         "run_date": date.today().isoformat(),
         "versions": {"openai": version("openai"), "model": chat_model},
         "question": QUESTION,
-        "gold": gold_for(QUESTION),
+        "status_question": STATUS_QUESTION,
         "closed": closed.output_text,
         "repeat": ask_again(client, QUESTION),
-        "careful": {"circular": circular, "feedback": feedback},
-        "feedback_question": feedback_question,
-        "feedback_gold": gold_for(feedback_question),
-        "grounded": grounded_call(client, QUESTION).output_text,
+        "careful": {"limit": limit, "status": status},
+        "grounded": {"limit": grounded_limit, "status": grounded_status},
         "cutoff": {
             "prompt": CUTOFF_PROMPT,
             "answer": client.responses.create(
