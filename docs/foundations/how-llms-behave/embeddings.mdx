@@ -1,0 +1,247 @@
+---
+title: "Embeddings: meaning as geometry"
+sidebar_label: Embeddings
+sidebar_position: 4
+description: An embedding model turns a text into a list of numbers so that texts with similar meaning land close together. How that works, how to measure closeness with cosine similarity, dot product and distance, and what a similarity score does and doesn't tell you.
+hide_table_of_contents: true
+last_update:
+  date: 2026-11-9
+---
+
+import ex from '@site/experiments/results/foundations/embeddings.json';
+
+export const fmt = (n, digits = 2) => n.toFixed(digits);
+export const byCosine = ex.rankings.cosine.map((i) => ex.docs[i]);
+export const wordList = (words) => (words.length ? words.join(', ') : 'none');
+
+# Embeddings: meaning as geometry
+
+Search, the way most backend developers know it, compares words: a `LIKE` query, a
+full-text index, `grep`. That works until the person typing and the person who wrote the
+page use different words.
+
+Say a help center has an entry on refunds that tells customers they will be reimbursed,
+and a customer types "How do I get my money back?". As far as a word match can tell, the
+two texts have nothing in common.
+
+A real keyword engine can stem words and remove filler words, so a search for
+"returning" may match "returned". But it still cannot match "money back" with
+"reimburse"; the phrases share no words.<Aside>Most keyword engines score with BM25, which also weighs how rare a word is. We discuss this later.</Aside>
+
+Keyword search keeps its place for exact strings such as error codes and product IDs, and
+Volume 2 uses both in hybrid search. This page is about the half that handles meaning.
+
+## A text becomes a list of numbers
+
+To compare meaning, we need to turn a text into something a program can compare. That is
+the job of an *embedding model*. You send it text, and it sends back a *vector*: a long list
+of numbers. The request looks like the chat calls from the first topic, one POST and
+one JSON reply, with a different endpoint. Here it is for the customer's question:
+
+```python file=snippets/foundations/embeddings.py#imports,client,embed
+```
+
+The model is <Model name="embedding" />, which the rest of the book uses too. The call
+returns a vector of {ex.vector.dimensions} dimensions.<Aside>A dimension is one position in the vector. An embedding model is separate from the chat model: it returns a vector instead of writing a reply.</Aside>
+In the reply's JSON, the vector is a long array of floats. Shortened, it looks like this:
+
+```json title="Sample response (shortened)"
+"embedding": [
+  -0.009908631,
+  0.012586221,
+  -0.015842245,
+  0.006852119,
+  -0.021045812,
+  0.018321459,
+  // ... (continues up to 1,536 floating-point values)
+  0.004128519,
+  -0.007812934
+]
+```
+
+Nobody can say what the 1,000th number means. No single position stands for "is about
+money". The meaning is in the numbers taken together, and the only thing we do with a
+vector is compare it with another one. The model is trained so that texts with similar
+meaning get vectors that are close, and that is the property everything on this page
+rests on.<Aside>Words as points is older than LLMs. The word2vec paper (2013) showed that "king" minus "man" plus "woman" lands near "queen", and it's the demo that made the idea famous.</Aside>
+
+
+## A map of meaning
+
+A vector is a list of numbers, so we can read it as coordinates. Two numbers place a point
+on a sheet of paper. {ex.vector.dimensions} numbers place a point in a space with
+{ex.vector.dimensions} directions, which we can't draw but can still reason about the
+same way. In two dimensions, the picture looks like this:
+
+<StepFigure
+  src="/img/foundations/embeddings/meaning-map"
+  alt="A map with five dots, one per help-center entry. Refunds, Shipping and Invoices sit inside a dashed region labeled about orders and money on the left. Password reset and Cancel a subscription sit inside a dashed region labeled about accounts on the right. The question How do I get my money back? is a box above the map with an arrow down to its own dot, which sits between the regions and closest to Refunds. A green arrow joins the question's dot to Refunds."
+  caption='Embedding turns "which entry means the same?" into "which point is nearest?".'
+  steps={[
+    'Each entry goes through the model and lands at a point. The position is the vector.',
+    'Entries about similar things end up near each other: orders and money on the left, accounts on the right.',
+    'The question goes through the same model and gets a point of its own.',
+    'Search is finding the nearest point. Refunds wins, and it shares no word with the question.',
+  ]}
+/>
+
+I placed these dots by hand from the measured similarities between the entries, so it's a
+sketch, not a plot.<Aside>Squashing {ex.vector.dimensions} dimensions into two with a projection such as PCA throws most of the structure away, so a real scatter plot of a small corpus tends to look like a smudge. A hand sketch teaches the idea better.</Aside>
+<Underline>Texts with similar meaning get nearby points</Underline>, so searching by meaning
+becomes searching for the nearest point. That leaves one question: what does "nearest"
+mean in {ex.vector.dimensions} dimensions?
+
+## Measuring closeness
+
+The usual answer is *cosine similarity*. Picture each vector as an arrow from the origin.
+Arrows that point the same way score 1, arrows at right angles score 0, and arrows that
+point opposite ways score −1. NumPy, Python's library for working with lists of numbers,
+does the arithmetic, so the function is one line.
+
+Let's put it to work. `input` takes a list as well, and the reply then holds one vector per
+text, in order. Here is a help center cut down to five entries. We embed them in one request
+and score each against the question vector:
+
+```python file=snippets/foundations/embeddings.py#cosine,docs,scores
+```
+
+| Entry | Words shared with the question | Cosine |
+|---|---|---|
+| {byCosine[0].name} | {wordList(byCosine[0].shared)} | {fmt(byCosine[0].cosine)} |
+| {byCosine[1].name} | {wordList(byCosine[1].shared)} | {fmt(byCosine[1].cosine)} |
+| {byCosine[2].name} | {wordList(byCosine[2].shared)} | {fmt(byCosine[2].cosine)} |
+| {byCosine[3].name} | {wordList(byCosine[3].shared)} | {fmt(byCosine[3].cosine)} |
+| {byCosine[4].name} | {wordList(byCosine[4].shared)} | {fmt(byCosine[4].cosine)} |
+
+<p className="table-caption">Cosine similarity of each entry to the question, best first. Shared words are plain lowercase word matches. Model <code>{ex.versions.model}</code>, run {ex.run_date}.</p>
+
+Refunds comes first, with no word in common, and password reset, which shares two, comes
+second at {fmt(byCosine[1].cosine)}. The model compared what the texts are about, not which
+words they use.
+
+Cosine isn't the only way to measure it. Two others are common, and the figure puts all
+three on one pair of arrows:
+
+<Figure
+  src="/img/foundations/embeddings/three-measures.svg"
+  alt="Two arrows start at the same point. Arrow a points up and to the right and ends at (3, 4). Arrow b points right and ends at (5, 0). A green arc between them marks the angle, 53 degrees, which gives cosine 0.6. A dashed gray line joins the two tips and is labeled distance 4.47. Below, the dot product is worked out as 3 times 5 plus 4 times 0, which is 15."
+  caption="Cosine looks only at the angle. Dot product mixes angle and length, and distance measures the gap between the tips."
+/>
+
+<Note type="math">
+
+In words, for two vectors `a` and `b`:
+
+- *Dot product:* multiply them position by position and add up the results.
+- *Cosine similarity:* the dot product divided by the two vectors' lengths, which leaves
+  only the angle.
+- *Distance:* the straight-line gap between the two tips.
+
+</Note>
+
+The dot product and the distance change with a vector's length, but here that doesn't
+matter. OpenAI normalizes its embeddings to a length of about 1, and the question's is
+{fmt(ex.vector.length, 4)}. With every length equal, the only thing that differs between two
+vectors is the angle. The dot product then matches the cosine, and the distance grows as the
+cosine shrinks, so all three put the entries in the same order. Here they are on our five
+entries:
+
+| Entry | Cosine | Dot product | Distance |
+|---|---|---|---|
+| {byCosine[0].name} | {fmt(byCosine[0].cosine)} | {fmt(byCosine[0].dot)} | {fmt(byCosine[0].distance)} |
+| {byCosine[1].name} | {fmt(byCosine[1].cosine)} | {fmt(byCosine[1].dot)} | {fmt(byCosine[1].distance)} |
+| {byCosine[2].name} | {fmt(byCosine[2].cosine)} | {fmt(byCosine[2].dot)} | {fmt(byCosine[2].distance)} |
+| {byCosine[3].name} | {fmt(byCosine[3].cosine)} | {fmt(byCosine[3].dot)} | {fmt(byCosine[3].distance)} |
+| {byCosine[4].name} | {fmt(byCosine[4].cosine)} | {fmt(byCosine[4].dot)} | {fmt(byCosine[4].distance)} |
+
+<p className="table-caption">The same five entries under three measures. A higher cosine or dot product is closer, and so is a lower distance. Run {ex.run_date}.</p>
+
+## What a score does and doesn't tell you
+
+The winning score was {fmt(byCosine[0].cosine)}. That looks low, and it's normal: scores
+from an embedding model sit in a narrow band, and a sentence about earnings scores around
+{fmt(ex.look_alikes[3].cosine, 1)} against a sentence about refunds, not 0.
+<StrikeThrough>A score of {fmt(byCosine[0].cosine)} means {fmt(byCosine[0].cosine * 100, 0)}% similar.</StrikeThrough> A score has no meaning
+outside the model and the data that produced it, so the order is what you can trust, and
+a cut-off such as "only show results above 0.5" has to be tuned on your own questions.
+
+The bigger trap is what "close" means. Take the sentence "You can get a refund within 30
+days." and compare it with two paraphrases, an opposite and an unrelated sentence.
+
+<Q pause ask="A sentence says you cannot get a refund within 30 days. Does it land near the original, or near the unrelated sentence?">
+
+Near the original. Two sentences about the same thing sit close together, whether or not
+they agree.
+
+</Q>
+
+```python file=snippets/foundations/embeddings.py#look_alikes
+```
+
+| Compared with "You can get a refund within 30 days" | Cosine |
+|---|---|
+| {ex.look_alikes[0].text} (close paraphrase) | {fmt(ex.look_alikes[0].cosine)} |
+| {ex.look_alikes[1].text} (loose paraphrase) | {fmt(ex.look_alikes[1].cosine)} |
+| {ex.look_alikes[2].text} (opposite) | {fmt(ex.look_alikes[2].cosine)} |
+| {ex.look_alikes[3].text} (unrelated) | {fmt(ex.look_alikes[3].cosine)} |
+
+<p className="table-caption">Two paraphrases, an opposite and an unrelated sentence. Tested with <code>{ex.versions.model}</code>.</p>
+
+The opposite scores {fmt(ex.look_alikes[2].cosine)}, above the loose paraphrase
+({fmt(ex.look_alikes[1].cosine)}) and far above the unrelated sentence. The close
+paraphrase scores {fmt(ex.look_alikes[0].cosine)}, just above the opposite. All three
+refund sentences concern the same topic, so the opposite still scores close to the
+original despite reversing the policy. 
+
+<Underline>Close means related, not in agreement.</Underline> 
+Embedding search can retrieve the refund policy source but the chat model must then read it to determine
+whether the policy allows a refund, as it did with the document in the last topic.
+
+<Note type="pitfall">
+
+<Underline>Vectors from different models can't be compared, even when they have the same length.</Underline>
+
+
+Each model has its own space, so if you index
+documents with one model and embed questions with another, or change the model without
+re-embedding, search quietly returns noise. Store the model id and the dimensions next to
+every vector, and re-embed everything when either changes. Volume 2 covers keeping an index
+fresh.
+
+</Note>
+
+Comparing one question with five entries takes a loop. Comparing it with five million is
+a different job, and it's why vector databases exist: they store the vectors and find the
+nearest ones without checking them all. Part B of this volume sets one up with
+Qdrant, and Volume 2 builds search on top of it.
+
+## But wait…
+
+<Questions>
+
+<Q ask="Can I use fewer than 1536 numbers?">
+
+Yes. The `text-embedding-3` models accept a `dimensions` argument and return a shorter
+vector. It takes less storage and compares faster, and quality drops a little. Keep the
+default until storage becomes the problem, then measure the drop on your own questions.
+Volume 2 has a topic on smaller vectors that shows how.
+
+</Q>
+
+<Q ask="Does the same text always give the same vector?">
+
+Almost. Embedding the question a second time gave a cosine of
+{fmt(ex.repeat.cosine, 7)} with the first, not exactly 1, because of tiny numeric
+differences.
+</Q>
+
+
+<Q ask="Do I embed questions and documents the same way?">
+
+With OpenAI's models, yes: same call, same model. Some open-weight models expect a prefix
+such as "query:" or "passage:" on each side, and results suffer if you skip it. Read the
+model's card before you index anything.
+
+</Q>
+
+</Questions>

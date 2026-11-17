@@ -1,0 +1,114 @@
+{
+  "run_date": "2026-11-17",
+  "versions": {
+    "openai": "3.49.0",
+    "model": "text-embedding-3-small",
+    "other_model": "text-embedding-3-large"
+  },
+  "question": "How do I get my money back?",
+  "vector": {
+    "dimensions": 1536,
+    "first": [
+      -0.0046,
+      -0.0173,
+      -0.0127,
+      0.0413
+    ],
+    "length": 1.0001580377962975
+  },
+  "docs": [
+    {
+      "name": "Refunds",
+      "text": "Refunds: return any item within 30 days and we will reimburse you in full.",
+      "shared": [],
+      "cosine": 0.36927280991786154,
+      "dot": 0.3693793934621681,
+      "distance": 1.1233069374104867
+    },
+    {
+      "name": "Shipping",
+      "text": "Shipping: orders arrive in 3 to 5 days. To get a tracking number, open the order page.",
+      "shared": [
+        "get"
+      ],
+      "cosine": 0.15993410478424472,
+      "dot": 0.15989359186289676,
+      "distance": 1.2960349224594059
+    },
+    {
+      "name": "Password reset",
+      "text": "Password reset: if you are locked out, use the reset link to get back into your account.",
+      "shared": [
+        "back",
+        "get"
+      ],
+      "cosine": 0.23375203140787856,
+      "dot": 0.23379272766023007,
+      "distance": 1.2380479655651218
+    },
+    {
+      "name": "Invoices",
+      "text": "Invoices: download a PDF invoice for any past order from the billing page.",
+      "shared": [],
+      "cosine": 0.18651681464712763,
+      "dot": 0.1865981990263208,
+      "distance": 1.2758041748077649
+    },
+    {
+      "name": "Cancel a subscription",
+      "text": "Cancel a subscription: open Settings, choose Plan, then select Cancel plan.",
+      "shared": [],
+      "cosine": 0.19056695430665313,
+      "dot": 0.19054309545117576,
+      "distance": 1.2722671123300697
+    }
+  ],
+  "rankings": {
+    "cosine": [
+      0,
+      2,
+      4,
+      3,
+      1
+    ],
+    "dot": [
+      0,
+      2,
+      4,
+      3,
+      1
+    ],
+    "distance": [
+      0,
+      2,
+      4,
+      3,
+      1
+    ]
+  },
+  "look_alikes": [
+    {
+      "text": "You are able to receive a refund within 30 days.",
+      "cosine": 0.9307918021212541
+    },
+    {
+      "text": "You can get your money back for a month after buying.",
+      "cosine": 0.6933405834017108
+    },
+    {
+      "text": "You cannot get a refund within 30 days.",
+      "cosine": 0.8723931155031198
+    },
+    {
+      "text": "Quarterly earnings rose by four percent.",
+      "cosine": 0.12593195629591453
+    }
+  ],
+  "other_model": {
+    "dimensions": 1536,
+    "cosine": 0.012055272794716215
+  },
+  "repeat": {
+    "cosine": 0.9999999999999998
+  }
+}

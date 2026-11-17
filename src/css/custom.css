@@ -395,7 +395,7 @@ table {
 
 thead th {
   background-color: var(--fd-muted);
-  color: var(--fd-foreground);
+  color: var(--fd-accent-foreground);
   font-weight: 600;
   font-size: 0.8rem;
   letter-spacing: 0.04em;
@@ -413,7 +413,7 @@ tbody td {
 }
 
 tbody tr:last-child td {
-  border-bottom: none;
+  border-bottom: 1px solid var(--fd-border);
 }
 
 /* ---------------------------------------------------------------------------
