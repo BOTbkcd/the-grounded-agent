@@ -1,0 +1,198 @@
+---
+title: "Choosing a model"
+sidebar_label: Choosing a model
+sidebar_position: 6
+description: Closed or open-weight, hosted or self-run. Three questions that narrow the list before quality does, what the data controls of a hosted API really promise, why open-weight is not automatically cheaper, and how little code changes when you swap the model.
+hide_table_of_contents: true
+last_update:
+  date: 2026-11-11
+---
+
+# Choosing a model
+
+The usual way to pick a model is to open a leaderboard and take the one near the top. That
+answers one question, *how good is it?*, and it is the last of three that matter. The
+other two can rule a model out before quality comes up: where is my prompt allowed to
+travel, and what does a finished task cost me?
+
+Let's take them in that order, starting with a distinction that people blur.
+
+## Two axes, not one
+
+"Closed vs open-weight" choice boils down to two questions:
+<Aside>The weights are what a model learned during training, saved in files. The model uses them to answer your prompt.</Aside>
+
+- *Who holds the weights.* A closed model's weights stay with its maker. An open-weight
+  model's weights are a file you can download.
+- *Who runs it.* The vendor, a cloud you rent from, or you.
+
+<Figure
+  src="/img/foundations/choosing-a-model/who-runs-it.svg"
+  alt="A grid. Columns are closed weights and open weights. Rows are the vendor runs it, a cloud runs it for you, and you run it. Closed weights are offered by the vendor and through a big cloud, and not offered to run yourself. Open weights are offered by a provider, on a server you rent, and on your own machine, where the prompt never leaves."
+  caption="Open-weight and self-hosted are different things. Only the bottom-right cell keeps the prompt on your own hardware."
+/>
+
+This book sits in the top-left cell: a closed model, called through its vendor's API.<Aside type="design">I keep every runnable example on one hosted stack so that numbers from different pages are comparable. It is a choice for the book, not a recommendation to use one vendor forever.</Aside>
+
+An open-weight model isn't *open source*, even though the two get mixed up. You get the
+weights. You usually don't get the training data, and the license can limit what you may do
+with them, so read it before you build on the model.
+
+## What open weights are
+
+A model's weights are a very large list of numbers. Running the model means loading all of
+them into memory and doing arithmetic with them for every token.
+You also need a server program that loads the file and answers requests.
+Ollama and vLLM are two common ones, and both can speak the same request format as OpenAI's API.
+
+The first thing to ask of any open-weight model is how much memory it needs. The rule is
+short: `parameters × bytes per parameter`.
+
+<Note type="math">
+
+A model with 70 billion parameters, stored at 16 bits (2 bytes each), needs about
+70 × 2 = 140 GB just for the weights.<Aside>Quantizing it, which stores each weight in 4 bits (half a byte), brings that to about 35 GB, at some cost in quality.</Aside>
+On top of the weights sit the model's working memory for the conversation, which grows with the length
+of the context (see [tokens topic](./tokens-and-context-windows.mdx)).
+
+</Note>
+
+Some models use a *mixture of experts*: several specialist parts, called experts, share
+the work. But for each token, the model uses only some of them. A listing might say
+"500B total, 20B active":
+
+- **500B total:** the model has 500 billion parameters. All their weights need to be
+  available in memory while it runs.
+- **20B active:** it uses about 20 billion parameters to produce each token, giving a
+  rough sense of the computation needed.
+
+That’s why a model can do less work per token than its total size suggests, yet still
+need several GPUs to hold all its weights. Some providers do this work for you and sell the result as an API, which is why the
+open-weight column has a hosted row too.
+
+## Where may the prompt go?
+
+If the data can't leave your network, the grid answers it: you need the bottom-right cell,
+and quality is whatever the best model you can host gives you. Most data isn't that strict,
+so the real question is what a hosted API does with a prompt once it arrives.
+
+OpenAI's [data controls guide](https://developers.openai.com/api/docs/guides/your-data)
+is a good example, because the answers are specific. API data isn't used to train its
+models. Abuse-monitoring logs keep prompts and replies for up to 30 days. Zero data
+retention removes those logs, but you have to apply for it and be approved first.
+Other vendors publish similar terms; read them before you send anything real.
+
+<StepFigure
+  src="/img/foundations/choosing-a-model/prompt-paths"
+  alt="A your-app box sends a prompt down three paths. Path one is the default hosted API, which keeps an abuse-monitoring log for up to 30 days. Path two is a hosted API with data residency, which keeps the same log in a chosen region. Path three is an open-weight model on your own machine, which keeps only what you choose to log."
+  caption="The prompt travels to a vendor on the first two paths, and a log is left behind. Residency changes where, not whether."
+  steps={[
+    'By default the prompt goes to the vendor, and a log of it is kept for up to 30 days.',
+    'With data residency you choose a region, and the data stays inside it. The prompt still goes to the vendor.',
+    'With your own server the prompt goes nowhere. What gets logged is up to you, which also makes it your job to look after it.',
+  ]}
+/>
+
+
+<Note type="pitfall">
+
+"Stored in the EU" is not "processed in the EU". If a rule says the data may not leave a
+region, check that your model and endpoint are listed for *processing* in that region, not
+only for storage.
+
+</Note>
+
+<Underline>Sending a prompt to a vendor is a decision about data, not about the model.</Underline>
+Make it before you compare any quality numbers.
+
+## Is open-weight the cheap option?
+
+<StrikeThrough>Open-weight models are the cheap option.</StrikeThrough> That's the
+common assumption, but the leaderboards don't back it. On
+[Artificial Analysis](https://artificialanalysis.ai/leaderboards/models) in November 2026,
+the best open-weight model scored 46 and cost about four times as much to finish the same
+tasks as a hosted model that scored 51. It was both weaker and more expensive.
+
+Don't memorize those numbers; they will get stale pretty quickly. However two lessons stay true.
+
+- *Price per token isn't price per task.* A model that thinks for a long time uses far
+  more tokens to finish the same job, as the [reasoning topic](./reasoning-effort.mdx)
+  showed. Compare what a whole task costs.
+- *The license of a model says nothing about its price.* A smaller hosted model is often
+  the real alternative to self-hosting, and it is much easier to try.
+
+Self-hosting changes the shape of the bill. An API charges per token. A GPU charges per
+hour, busy or not.
+
+<Note type="math">
+
+Say a server can produce one million tokens an hour at full load. If it is busy all hour,
+you got a million tokens for the hour's rent. If it is busy 10% of the time, you got
+100,000 for the same rent, so each token cost ten times as much. In general:
+cost per token = hourly cost ÷ (tokens per hour at full load × share of the time it is busy).
+
+</Note>
+
+So self-hosting pays when something keeps the GPU busy: a steady, high-volume job with a
+task a smaller model handles well. A chatbot that is quiet at night and busy at lunch
+doesn't. Add the costs this formula leaves out, the people who patch the server and the
+extra GPU you need as a spare, and an API usually wins for a team that has no other reason
+to run models.
+
+## Swapping the model is one line
+
+Once a model is behind an OpenAI-style endpoint, the application doesn't care who runs it.
+You change where the client points:
+
+```python
+from openai import OpenAI
+
+hosted = OpenAI()
+in_the_eu = OpenAI(base_url="https://eu.api.openai.com/v1")
+on_your_machine = OpenAI(base_url="http://localhost:11434/v1", api_key="unused")
+```
+
+These aren't run on this page; they show the shape. The second is how the residency guide
+sends a request to a region, and the third is how [Ollama's docs](https://docs.ollama.com/api/openai-compatibility)
+point the same client at a local server.
+
+What the swap doesn't carry over is everything you tuned. Prompts, the `effort` setting
+and your output limits were all settled against one model, and a different one reads them
+differently.
+
+<Note type="pitfall">
+
+A compatible endpoint is compatible for the common calls. Ollama's docs list what's
+missing: no log probabilities, no `previous_response_id`, and no field for context size,
+which the server sets on its own. Read that list against the calls you use before you
+rely on a local model standing in for a hosted one.
+
+</Note>
+
+## Be the buyer
+
+For each case, decide which cell of the grid you would start in before you read the answer.
+
+<Q pause ask="A clinic in the EU wants to summarize patient notes. Where do you start?">
+
+With the data question, before any model. If the vendor offers processing in an EU region
+for the model you want and the contract covers it, a hosted API with residency is the
+cheapest route. If no vendor may touch the data, you need an open-weight model on your own
+hardware, and you accept whatever quality that gives you.
+
+</Q>
+
+<Q pause ask="A startup labels two million support tickets a day with one of six tags. Where do you start?">
+
+A small hosted model. Labeling is a task where a smaller model holds up, and traffic that
+is steady all day is what makes a GPU worth renting later. Start hosted, count the cost
+per ticket, and consider your own server only when the volume keeps a GPU busy.
+
+</Q>
+
+<Q pause ask="A two-week prototype for an internal tool. Where do you start?">
+
+The hosted API with a strong model. Running a server costs days and teaches you nothing
+about the product. The choice is reversible, because swapping is one line and a prompt rerun.
+
+</Q>

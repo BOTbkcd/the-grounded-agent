@@ -131,6 +131,10 @@
     border: none;
     padding-top: 0.4rem;
   }
+
+  :global([role='note']) .aside > .note {
+    margin-right: calc(-1 * (var(--margin-note-width) + var(--margin-note-gap) + 1rem));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
