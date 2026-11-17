@@ -1,0 +1,23 @@
+{
+  "run_date": "2026-11-17",
+  "versions": {
+    "openai": "3.49.0",
+    "model": "gpt-6-luna"
+  },
+  "product_at_none": [
+    "1,440,495,271",
+    "1,439,933,671"
+  ],
+  "product_at_low": {
+    "answer": "1440297271",
+    "reasoning_tokens": 75
+  },
+  "capped": {
+    "max_output_tokens": 60,
+    "status": "incomplete",
+    "reason": "max_output_tokens",
+    "text": "",
+    "output_tokens": 60,
+    "reasoning_tokens": 60
+  }
+}

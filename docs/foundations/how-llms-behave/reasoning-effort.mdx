@@ -1,0 +1,170 @@
+---
+title: "Reasoning effort: when thinking helps and when it burns money"
+sidebar_label: Reasoning effort
+sidebar_position: 5
+description: A reasoning model writes hidden steps before it replies, and an effort setting controls how many. Which tasks need that thinking, how to choose an effort for each step of a pipeline, why the setting isn't portable between models, and the guard rails that keep it from running up the bill.
+hide_table_of_contents: true
+last_update:
+  date: 2026-11-17
+---
+
+import ex from '@site/experiments/results/foundations/reasoning.json';
+
+export const tokens = (n) => Math.round(n).toLocaleString('en-US');
+
+# Reasoning effort: when thinking helps and when it burns money
+
+When a model gets a calculation wrong, the natural fix is a smarter model. Before reaching
+for one, let's see what the model we have does when it has to produce a product in a
+single step, with its reasoning turned off:
+
+```python file=snippets/foundations/reasoning.py#imports,client,no_reasoning
+```
+
+`effort` is the setting this page is about. For now `none` means what it says: the model
+answers straight away.
+
+<Q pause ask="The model gets a five-digit multiplication and no room to think. What does it answer?">
+
+A number. It has no way to tell that it can't do the sum in one step, so it writes
+something the right size with plausible digits.
+
+</Q>
+
+> <ul>
+>   {ex.product_at_none.map((answer, i) => (
+>     <li key={i}>{answer}</li>
+>   ))}
+> </ul>
+
+Those are two asks of the same prompt. The product is 1,440,297,271, so both replies have
+the right size and the wrong digits, and they disagree with each other. There is no hedge
+in either.
+
+## Thinking is scratch paper
+
+A model generates its reply one token at a time, with another pass through the network for each token.
+Each pass does a bounded amount of work. A five-digit multiplication takes several steps that depend on one another. 
+If the model has to produce the answer without room to work through those steps, it may guess a plausible result instead of calculating it reliably. 
+Give it room to show intermediate steps, and it can tackle the calculation piece by piece.
+
+A reasoning model does that on its own. Some models generate hidden *reasoning tokens* while producing a reply, but the API doesn’t show them as readable text.
+They are billed as output tokens and they take up space in
+the context window, as the [tokens topic](./tokens-and-context-windows.mdx) showed. The `effort` setting tells the model how
+much reasoning to do.
+
+<Figure
+  src="/img/foundations/reasoning-effort/scratch-paper.svg"
+  alt="Two lanes compare the multiplication with effort none, which returns a fluent but wrong answer, and effort low or higher, which uses hidden reasoning tokens to return the correct answer."
+  caption="Effort buys scratch paper. The paper is billed, and the API doesn't hand it back."
+/>
+
+The same call with `low`, printing how many reasoning tokens the model used:
+
+```python file=snippets/foundations/reasoning.py#effort_call {5,9}
+```
+
+> <ul>
+>   <li>{ex.product_at_low.answer}</li>
+>   <li>reasoning tokens: {ex.product_at_low.reasoning_tokens}</li>
+> </ul>
+
+<StrikeThrough>The model can't multiply five-digit numbers.</StrikeThrough> It can, with
+{ex.product_at_low.reasoning_tokens} tokens of scratch paper. The reply is ten digits long, and the
+call wrote far more than that behind the scenes.
+
+The values `effort` takes depend on the model: this one accepts `none`, `low`, `medium`,
+`high`, `xhigh` and `max`.
+
+## Which tasks need thinking
+
+Ask one question first: is the answer sitting in the prompt, or does the model have to
+work it out? Here is the split I use.
+
+| Reading: the answer is there | Working out: the answer is built in steps |
+|---|---|
+| Answer yes or no from a refund policy | Multiply two five-digit numbers |
+| Pull a date out of an email | Fit a schedule to a list of constraints |
+| Rewrite a sentence | Find out why a function fails |
+| File a ticket under one of six labels | Choose which of three tools to call |
+
+The multiplication above sits in the right-hand column. `none` got it wrong, and `low`
+spent {tokens(ex.product_at_low.reasoning_tokens)} reasoning tokens to get it right.
+
+The providers draw the same line. Google's [thinking guide](https://ai.google.dev/gemini-api/docs/generate-content/thinking)
+says thinking isn't needed for fact retrieval or classification, a middle amount suits
+comparing two things, and the maximum is for hard math and coding.
+<Underline>Effort pays when the answer has to be worked out.</Underline>
+
+## Picking an effort
+
+Changing the setting takes one line, so the work is in choosing well. In general, I'd
+suggest starting with what the provider recommends for the model and then testing downward.
+
+The providers don't agree, partly because the setting isn't even the same kind of thing
+everywhere.<Aside>If you leave `effort` out you get the model's default, and defaults differ. Google's [Gemini 3.5 notes](https://ai.google.dev/gemini-api/docs/generate-content/whats-new-gemini-3.5) specify `medium` as the default, and Anthropic's [effort guide](https://platform.claude.com/docs/en/build-with-claude/effort) gives `high` for Claude Opus 4.7. Set it explicitly in anything you ship, so a model update can't change your bill!</Aside>
+The same word on two models means two different spends. <Underline>Keep the effort next to the model
+name in your config, and rerun your prompts whenever either changes. And don't carry config
+from one model to another.</Underline>
+
+Lowering `effort` usually saves money. But setting it to `none` can fail silently on tasks that need reasoning. 
+in the multiplication example, the answer was wrong and sounded certain.
+
+For each pipeline step, take a set of 10-20 real prompts and check each result.
+If the lower setting holds up, then keep it. If it misses, the failures usually fall into two kinds:
+
+- *The model skipped a step:* wrong arithmetic, a condition ignored, a tool chosen
+  before the question was read.
+- *The model lacked something:* a fact, the document, a clear instruction. 
+
+<Underline>Only the first kind is fixed by more effort.</Underline> If the misses stay
+when you go up, stop climbing and fix the prompt or the context. 
+High settings belong on steps where a wrong answer is costly or can't be checked.
+
+## Guarding the bill and the clock
+
+Reasoning tokens are billed as output, and they are written before the first word of the
+reply. That makes three things worth guarding.
+
+<Note type="pitfall">
+
+`max_output_tokens` counts reasoning tokens too. A cap that suits a short reply can be
+used up before the reply starts:
+
+```python file=snippets/foundations/reasoning.py#capped
+```
+
+> <ul>
+>   <li>{ex.capped.status} {ex.capped.reason}</li>
+>   <li>'{ex.capped.text}' {ex.capped.output_tokens}</li>
+> </ul>
+
+The call spent all {ex.capped.output_tokens} tokens thinking, billed them and returned
+nothing. OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)
+warns about this and suggests leaving at least 25,000 tokens for reasoning and reply while
+you learn your prompts' counts. Tighten the cap from what you log, and treat a response
+with status `incomplete` as an error path, not a short answer.
+
+</Note>
+
+Log the reasoning tokens with every call. A longer prompt, a new instruction or a model
+upgrade can change how much a prompt thinks without changing what the reply looks like,
+and the token count is where you'd notice.<Aside>Pricing differs per model and changes, so this page gives no prices. Output tokens cost more than input tokens, and reasoning tokens are output, so a high effort on a short reply can still be most of the bill.</Aside>
+
+## But wait…
+
+<Questions>
+
+<Q ask="Does asking for visible steps expose hidden reasoning?">
+
+No. It asks for an explanation in the reply; it doesn’t reveal a transcript of hidden reasoning. Treat that explanation as another model output to evaluate, not proof that its answer is right.
+
+</Q>
+
+<Q ask="Does a high reasoning-token count mean the model did a better job?">
+
+No. It measures how many reasoning tokens the call used, not whether the answer is correct. Compare it with your task check and the added latency; more tokens only help when they improve results that matter.
+
+</Q>
+
+</Questions>
