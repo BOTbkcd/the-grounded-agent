@@ -27,6 +27,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Annotation Mono';
+  src: url('/AnnotationMono-VF.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---------------------------------------------------------------------------
    Excalifont — handwritten font (self-hosted). Used for the main page heading
    (h1), callout labels, annotation notes, figure captions and diagram labels.
@@ -350,7 +358,8 @@ body {
 
 .theme-code-block pre {
   --ifm-pre-background: #0f0e17;
-  font-size: 0.9375rem;
+  font-family: 'Annotation Mono', var(--ifm-font-family-monospace);
+  font-size: 1rem;
   line-height: 1.55;
   padding: 1rem 1rem 1rem 0.5rem;
 }

@@ -23,13 +23,17 @@ function arrowPath(dy: number, bend: number, seed: number): string {
   const y = (v: number) => v - top;
   const from: [number, number] = [ARROW_W, y(0)];
   const tip: [number, number] = [2, y(dy)];
+  // Leave the note and enter the head horizontally, and bend in between,
+  // so the line meets the horizontal arrow head straight on.
+  const out: [number, number] = [ARROW_W - 9, y(0)];
+  const into: [number, number] = [13, y(dy)];
   const mid: [number, number] = [ARROW_W / 2, y(dy / 2 + bend)];
   const head = (a: number): [number, number] => [tip[0] + 7, tip[1] + a];
   const opts = {roughness: 1.2, strokeWidth: 1.6, seed};
   const draw = (d: ReturnType<typeof generator.curve>) =>
     generator.toPaths(d).map((p) => p.d).join(' ');
   return [
-    draw(generator.curve([from, mid, tip], opts)),
+    draw(generator.curve([from, out, mid, into, tip], opts)),
     draw(generator.linearPath([head(-5), tip, head(5)], {...opts, seed: seed + 1})),
   ].join(' ');
 }

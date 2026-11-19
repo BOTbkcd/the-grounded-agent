@@ -120,191 +120,124 @@ JSON this time:
 recommends always turning it on. Now we send the email, with the tool attached, to
 <Model name="chat" />:
 
+<Annotated notes={[
+  {line: 8, text: <>Search <code>reply.output</code> for items whose type is <code>function_call</code>; <code>next</code> returns the first match and raises <code>StopIteration</code> if none exists.</>},
+]}>
+
 ```python file=snippets/foundations/structured_outputs.py#tool_call
 ```
+
+</Annotated>
 
 <CodeBlock language="text" title="Output">{ex.tool_call}</CodeBlock>
 
 The model didn't look anything up. It replied with the function's name, `get_order`, and
-the input to give it, `{"order_id":"4471"}`. Running the function and sending its result
-back is your code's job; the next topic walks through that whole loop.
+the input to give it, `{"order_id":"4471"}`. Now your code does its part. Here `get_order`
+is a stand-in that returns a made-up status, where a real shop would query its database.
+
+The second request has to carry everything, because the API remembers nothing between
+calls, as the first topic showed. It holds the original message, the model's own call, and
+the function's result, tied to the call by its `call_id`:
+
+```python file=snippets/foundations/structured_outputs.py#tool_result
+```
+
+<CodeBlock language="text" title="Output">{ex.tool_answer}</CodeBlock>
+
+The model wrote its answer from the result you gave it. That is one full round trip. An
+agent is this cycle repeated: after each result, the model may ask for another tool
+instead of answering, and Volume 3 builds that loop.
 
 ## Right shape, wrong meaning
 
-Back to tickets. A customer writes: "My parcel never showed up and I want a refund. Please
-sort this out." There is no order number anywhere in it, and `order_id` is a required
-string.
-
-<Q pause ask="What does the model put in order_id?">
-
-Something that is a string. The field is required, and "there is none" isn't a string, so the
-model has to write one. OpenAI's guide warns that the model will try to fit the schema even
-when the input can't fill it, which "can result in hallucinations." A weaker model might
-make up a number.
-
-</Q>
-
-```python file=snippets/foundations/structured_outputs.py#no_order_number
-```
-
-<CodeBlock language="json" title="Output">{ex.no_order_number.required}</CodeBlock>
-
-This model wrote the shortest string there is. It is valid JSON, it matches the schema,
-and it parses into a `Ticket` without a murmur. It is also useless, because there is no
-order `''`. <Underline>A schema promises the shape of a message, not that anything in it
-is true.</Underline>
-
-Look at `issue` too. The parcel never arrived, and the model chose `late`, though `other`
-was right there. A closed list always gets an answer, and not always the one you'd have
-picked.
-
-So there are two gates between the model and the rest of your program, and they
-check different things:
+Back to tickets. The schema guarantees that a reply has the right fields and types. It
+can't know what the values mean for your shop. Say the model reads "order 4471 arrived
+late" and returns a perfectly shaped `Ticket` for order 4471. Whether your code should act
+on it depends on things only your code can see: does that order exist, and does it belong
+to the customer who is signed in?
 
 <Figure
   src="/img/foundations/structured-outputs/two-gates.svg"
-  alt="The model sends two messages. One carries order_id 4471 and one carries an empty string. Both pass gate 1, the schema, which checks the shape for you. At gate 2, your checks, which only you can write, the first goes on to use the ticket and the second is sent to ask the customer."
-  caption="The API guards the first gate. The second is yours, and it is where a shape-perfect message gets stopped."
+  alt="The model emits JSON for a Ticket with order_id 4471, issue late, and a refund requested. The schema confirms the fields and types match. Your code checks whether order 4471 belongs to the signed-in customer: Dana can use the ticket, but Sam is rejected because the order belongs to Dana."
+  caption="Same shape; ownership decides who can use the ticket."
 />
 
-The first gate can be made more honest. The problem was a field that had no way to say
-"none", so let's give it one:
+That check goes in your code. OpenAI's guide says the same: validate "any business rules
+that the schema does not express."
 
-```python file=snippets/foundations/structured_outputs.py#import_field,nullable_ticket {1,4}
-```
+The shop's orders would live in a database. Here a plain dictionary stands in for it, and
+`check_ticket` checks a ticket against it:
 
-Same email, the new class:
-
-```python file=snippets/foundations/structured_outputs.py#no_order_number_again
-```
-
-<CodeBlock language="json" title="Output">{ex.no_order_number_nullable}</CodeBlock>
-
-Now the schema can say "none", and the model does. `str | None` is a field that is always
-present and may hold `null`; strict mode doesn't allow a missing key.
-
-The second gate is plain code. Rules about your data can't live in a schema, because they
-depend on things the schema has never seen: what's in your database and who is logged in.
-OpenAI's guide says so itself: validate "any business rules that the schema does not express."
-Here is a stand-in database with one order, 4471, which belongs to a customer named dana:
+<Annotated notes={[
+  {line: 2, text: <>Stand-in database: each order number maps to who placed it and whether it was refunded.</>},
+  {line: 5, text: <><code>ticket</code> is what the model returned. <code>customer</code> is who is signed in.</>},
+  {line: 7, text: <>Each check returns a sentence for the first problem found. No problem: <code>None</code>.</>},
+]}>
 
 ```python file=snippets/foundations/structured_outputs.py#check_ticket
 ```
 
-We can try it on three hand-made tickets, one of them carrying an order number nobody has:
+</Annotated>
+
+Now we test it. Suppose the model sends back two tickets: one for order 4471, which exists,
+and one for order 48213, which it made up. Each call below also says who is signed in:
 
 ```python file=snippets/foundations/structured_outputs.py#check_some_tickets
 ```
 
 <CodeBlock language="text" title="Output">{[ex.checks.mine ?? 'None', ex.checks.someone_elses, ex.checks.invented].join('\n')}</CodeBlock>
 
-The first ticket is fine. The second is shaped perfectly and belongs to someone else, which
-the schema could never know. The third is what a made-up order number looks like from
-here. Whether it came from a careless model or from a hostile email, the check treats
-it the same. That is what dealing with a client you don't control looks like.
+`None` means no problem: Dana is asking about her own order. Sam is stopped because the
+order isn't his, and 48213 is stopped because it doesn't exist. The schema would have
+accepted both tickets.
+<Underline>A schema promises the shape of a message, not that anything in it is
+true.</Underline>
 
-## Three things can come back
+## When there is no ticket
 
-One more promise the schema doesn't make: that you get a message at all.
+One more promise the schema doesn't make: that you get a ticket at all. Two things can go
+wrong:
 
-<Figure
-  src="/img/foundations/structured-outputs/three-things-come-back.svg"
-  alt="The model has three arrows out. A green one brings a message that fits the schema. A red one brings a refusal, with no JSON, only the reason. A second red one brings a reply cut off at the token cap, with no JSON or half of it. All three feed one box, your handler, which returns a Ticket or a Failed."
-  caption="Only the top arrow carries a ticket. Your handler has to expect the other two."
-/>
-
-A refusal is the model declining to answer. It arrives as its own kind of item in the
-reply, with the reason in it and no JSON.
-A reply that hits `max_output_tokens` arrives with status `incomplete`, as the
-[reasoning topic](./reasoning-effort.mdx) showed, where hidden reasoning ate the whole
-cap. Here is a version of `read_ticket` that expects all three. `limits` passes any extra
-settings straight to the call, which we'll use in a moment:
-
-```python file=snippets/foundations/structured_outputs.py#import_failed,read_ticket_safely
-```
-
-It returns a `Ticket` or a `Failed`. Whether a `Failed` becomes a fixed message, a human or
-one more try is a decision for the caller, and the caller can only make it because the
-failure has a name. I can't make this model refuse a support email on demand, so the
-refusal branch is only exercised by a test with a faked reply. The cut-off branch we can
-run, by squeezing the cap, once with the default reasoning and once with reasoning
-turned off:
-
-```python file=snippets/foundations/structured_outputs.py#capped_calls
-```
-
-<CodeBlock language="text" title="Output">{[ex.capped.thinking_ate_it, ex.capped.cut_mid_json].join('\n')}</CodeBlock>
+- **A refusal.** The model declines to answer. It arrives as its own item in the reply, with
+  the reason in words and no JSON, so there is no `Ticket` to read.
+- **A cut-off.** The reply reaches `max_output_tokens`, the cap on how much the model may
+  write. The reply then has the status `incomplete` instead of `completed`, and the JSON is
+  missing or half written. The [reasoning topic](./reasoning-effort.mdx) showed hidden
+  reasoning using up a cap before any answer appeared.
 
 <Note type="pitfall">
 
-`parse` validates the reply inside the call. When the reply is cut off in the middle of
-the JSON, as in the second run, `parse` raises `ValidationError` before you can read the
-status. That is why the call sits in a `try`. In the first run the cap was gone before
-any JSON was written, so nothing raised, and `status` was the only sign.
+`parse` checks the reply against the schema inside the call. If the JSON was cut off
+partway, `parse` raises a `ValidationError` before you can read the status, so put the call
+in a `try`.
 
 </Note>
 
-## Which one do you use?
+Neither is rare enough to ignore so you should check for
+both, and decide how to handle each in your application: show a fallback message or send the email for human review. 
+If the response is incomplete because it hit `max_output_tokens`, you can retry with a higher limit.
 
-Both start the same way: the model writes a message that fits a schema. What you do next
-is one question.
-
-<Figure
-  src="/img/foundations/structured-outputs/where-the-arrow-goes.svg"
-  alt="A blue box asks: does the model need a result before it can finish? The no arrow leads to structured output, where the message is the answer, for example extract fields, classify or route a ticket. The yes arrow leads to a tool call, where the message is a request, for example look up an order, fetch the policy or send a refund."
-  caption="Ask whether the model needs something from outside before it can finish. If so, the message is a request."
-/>
-
-<Underline>If the message is the answer, it's a structured output. If the message is a
-request, it's a tool call.</Underline> That is also OpenAI's own advice: function calling when the model connects to your
-tools and data, a schema on the reply when you are structuring what the model says back.
-An agent (the subject of Volume 3) usually does both over a run: a few tool calls while it
-gathers what it needs, then a message that is the answer.
-
-In both cases the model writes a message, and your code decides what it means.
 
 ## But wait…
 
 <Questions>
 
-<Q ask="Does forcing a schema make the model worse at reasoning?">
+<Q ask="Can the model ask for several tools at once?">
 
-It's disputed. A [2024 preprint](https://arxiv.org/abs/2408.02442) reported lower
-reasoning scores under format restrictions, and a [rebuttal](https://blog.dottxt.ai/say-what-you-mean.html)
-from a company that sells structured-generation tooling found no loss once the prompts
-were matched. Reading either won't settle it for your task. Keys come out in schema order,
-so I'd put a field for working before the field that holds the answer, the same
-scratch-paper idea as the reasoning topic. Then check the two versions on your own
-emails.
+Yes. OpenAI's [function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+says "the model may choose to call multiple functions in a single turn," so a reply can hold
+zero, one or several calls. Loop over all of them instead of taking the first. Each call
+carries a `call_id`, and you send each result back under the same id. If your code can only
+handle one call at a time, set `parallel_tool_calls` to `false`, which allows zero or one.
 
 </Q>
 
-<Q ask="Should I retry when read_ticket_safely returns a Failed?">
+<Q ask="Does describing a tool cost anything?">
 
-Once at most, and not blindly. A reply cut off at the cap can be retried with a higher
-cap. A refusal won't change by asking again, so show a fixed message or hand it to a
-person. A "no such order" from your own check is information for the customer, not a
-reason to ask the model again. Retrying until the output looks right turns an honest
-failure into a guess, the same trap as in the hallucination topic.
-
-</Q>
-
-<Q ask="Is this the same as with_structured_output in LangChain?">
-
-LangChain is a Python library that wraps model APIs, and `with_structured_output` is its
-version of this. It is the same feature behind a different front door: the wrapper makes
-these calls for you. The langchain-core topic later in this volume shows the two side by
-side.
-
-</Q>
-
-<Q ask="Can any JSON schema be used?">
-
-No. Strict mode needs every field required and no extra keys, and the root must be an
-object. It leaves out keywords such as `allOf`, `not` and `if`/`then`/`else`, and caps a
-schema at 5,000 properties and 10 levels of nesting (the guide lists the current limits).
-An unsupported schema is rejected when you send the request, so you find out while
-developing and not in production.
+Yes. The guide says function definitions "count against the model's context limit and are
+billed as input tokens", and they go out with every request. A long description repeated on
+every call adds up. Keep each description to what the model needs to pick the tool, and aim
+for fewer than 20 functions available at the start of a turn, as the guide suggests.
 
 </Q>
 
