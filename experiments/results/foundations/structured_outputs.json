@@ -1,0 +1,25 @@
+{
+  "run_date": "2026-11-18",
+  "versions": {
+    "openai": "3.49.0",
+    "pydantic": "2.14.3",
+    "model": "gpt-6-luna"
+  },
+  "late_order": "{\n  \"order_id\": \"4471\",\n  \"issue\": \"late\",\n  \"refund_requested\": true\n}",
+  "no_order_number": {
+    "email": "My parcel never showed up and I want a refund. Please sort this out.",
+    "required": "{\n  \"order_id\": \"\",\n  \"issue\": \"late\",\n  \"refund_requested\": true\n}",
+    "order_id": ""
+  },
+  "no_order_number_nullable": "{\n  \"order_id\": null,\n  \"issue\": \"late\",\n  \"refund_requested\": true\n}",
+  "checks": {
+    "mine": null,
+    "someone_elses": "That order belongs to someone else.",
+    "invented": "There is no order 48213."
+  },
+  "capped": {
+    "thinking_ate_it": "Failed(reason='cut off', detail='max_output_tokens')",
+    "cut_mid_json": "Failed(reason='cut off', detail='the JSON stopped mid-way')"
+  },
+  "tool_call": "get_order\n{\"order_id\":\"4471\"}"
+}

@@ -8,6 +8,8 @@ last_update:
   date: 2026-10-5
 ---
 
+import ex from '@site/experiments/results/foundations/tokens.json';
+
 # Tokens, context windows and what a call costs
 
 Every call in the last topic came back with a `usage` field counting tokens in and
@@ -120,7 +122,9 @@ works through the problem in tokens you never see. Those tokens are billed as ou
 ```python file=snippets/foundations/tokens.py#client,usage
 ```
 
-{/* TODO: run. Paste the output of this call as a ```text block titled "Output", then one sentence comparing reasoning tokens to the length of the visible reply. */}
+<CodeBlock language="text" title="Output">{ex.printed}</CodeBlock>
+
+The reply you read is {ex.reply_tokens} tokens. The call also wrote {ex.reasoning_tokens} reasoning tokens you never see, and billed all {ex.output_tokens} as output.
 
 <Note type="pitfall">
 

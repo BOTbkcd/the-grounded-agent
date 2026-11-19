@@ -31,11 +31,7 @@ something the right size with plausible digits.
 
 </Q>
 
-> <ul>
->   {ex.product_at_none.map((answer, i) => (
->     <li key={i}>{answer}</li>
->   ))}
-> </ul>
+<CodeBlock language="text" title="Output">{ex.product_at_none.join('\n')}</CodeBlock>
 
 Those are two asks of the same prompt. The product is 1,440,297,271, so both replies have
 the right size and the wrong digits, and they disagree with each other. There is no hedge
@@ -64,10 +60,7 @@ The same call with `low`, printing how many reasoning tokens the model used:
 ```python file=snippets/foundations/reasoning.py#effort_call {5,9}
 ```
 
-> <ul>
->   <li>{ex.product_at_low.answer}</li>
->   <li>reasoning tokens: {ex.product_at_low.reasoning_tokens}</li>
-> </ul>
+<CodeBlock language="text" title="Output">{[ex.product_at_low.answer, `reasoning tokens: ${ex.product_at_low.reasoning_tokens}`].join('\n')}</CodeBlock>
 
 <StrikeThrough>The model can't multiply five-digit numbers.</StrikeThrough> It can, with
 {ex.product_at_low.reasoning_tokens} tokens of scratch paper. The reply is ten digits long, and the
@@ -134,10 +127,7 @@ used up before the reply starts:
 ```python file=snippets/foundations/reasoning.py#capped
 ```
 
-> <ul>
->   <li>{ex.capped.status} {ex.capped.reason}</li>
->   <li>'{ex.capped.text}' {ex.capped.output_tokens}</li>
-> </ul>
+<CodeBlock language="text" title="Output">{[`${ex.capped.status} ${ex.capped.reason}`, `'${ex.capped.text}' ${ex.capped.output_tokens}`].join('\n')}</CodeBlock>
 
 The call spent all {ex.capped.output_tokens} tokens thinking, billed them and returned
 nothing. OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)

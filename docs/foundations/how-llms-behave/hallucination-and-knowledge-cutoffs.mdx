@@ -43,11 +43,7 @@ The Brightwell Orders API's default rate limit is **100 requests per minute per 
 
 The page says 240. The reply is specific and has no hedge. Let's ask again:
 
-> <ul>
->   {ex.repeat.slice(0,2).map((a, i) => (
->     <li key={i}>{plain(a)}</li>
->   ))}
-> </ul>
+<CodeBlock language="text" title="Output">{ex.repeat.slice(0, 2).map(plain).join('\n')}</CodeBlock>
 
 A number, a refusal, then a number with a different scope. A model that knew the answer
 wouldn't flip like that, so these are guesses. <Underline>A made-up answer reads exactly like a
@@ -71,11 +67,11 @@ same API:
 
 The first answer is what we wanted:
 
-> {ex.careful.limit}
+<CodeBlock language="text" title="Output">{ex.careful.limit}</CodeBlock>
 
 The second isn't:
 
-> {ex.careful.status}
+<CodeBlock language="text" title="Output">{ex.careful.status}</CodeBlock>
 
 The page says 503. The model is sure about 429 because that is what most APIs return. It
 is sure about the typical case, not about this API, and the instruction can't tell the two
@@ -91,9 +87,9 @@ the top of the page next to each question:
 ```python file=snippets/foundations/hallucination.py#grounded
 ```
 
-> {ex.grounded.limit}
+<CodeBlock language="text" title="Output">{ex.grounded.limit}</CodeBlock>
 
-> {ex.grounded.status}
+<CodeBlock language="text" title="Output">{ex.grounded.status}</CodeBlock>
 
 Both match the page.
 
@@ -114,11 +110,9 @@ Volume 2 measures how closely answers follow their source, which it calls *faith
 The same problem exists for facts that change. A model learns from text up to a date, its
 training cutoff, and has nothing after it. Providers publish the date on each model's
 page, for example OpenAI's [models page](https://platform.openai.com/docs/models). Ask
-about something newer than that:
+about something newer than that: *{ex.cutoff.prompt}*
 
-> *{ex.cutoff.prompt}*
->
-> {ex.cutoff.answer}
+<CodeBlock language="text" title="Output">{ex.cutoff.answer}</CodeBlock>
 
 That is the 2022 tournament. As of {ex.run_date}, the 2026 one has been played.<Aside>This answer will go out of date the moment a newer model arrives. The point is that the answer is stale and sounds the same as a current one.</Aside>
 

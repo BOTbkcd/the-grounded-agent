@@ -1,0 +1,311 @@
+---
+title: "Structured outputs and tool calls"
+sidebar_label: Structured outputs
+sidebar_position: 7
+description: Structured outputs and tool calls are the same mechanism, a model message that fits a schema, sent to different places. How to choose between them, what a schema does and doesn't guarantee, and the three things that can come back instead of a ticket.
+hide_table_of_contents: true
+last_update:
+  date: 2026-11-18
+---
+
+import ex from '@site/experiments/results/foundations/structured_outputs.json';
+
+# Structured outputs and tool calls
+
+A customer emails a shop: `Order 4471 arrived two weeks late. Can I get my money back?`
+To process the request, the shop's software needs three fields: the order number, the
+issue, and whether the customer wants a refund. A paragraph of friendly text is no use to
+it; it needs data.
+
+So the model's reply has to come back in a fixed shape. OpenAI's API has two features for
+that: *structured outputs*, where the reply is the data, and *tool calls*, where the reply
+asks your code to do something (the docs call this function calling).
+
+## Text in, text out
+
+Every call so far in this book has had the same shape:
+
+<Figure
+  src="/img/foundations/structured-outputs/text-in-text-out.svg"
+  alt="Your code sends messages to the model. The model's reply comes back as text, which goes into json.loads in your code. A red box under it says: maybe JSON, maybe a polite sentence."
+  caption="What reaches your code is text. Nothing in this picture promises it parses."
+/>
+
+The reply is text. Ask for JSON in the prompt and you get text that looks like JSON, which
+you hand to `json.loads` and hope it parses. That works until one reply opens with a
+friendly sentence before the braces, and then the parse fails.
+
+You wouldn't call `json.loads` on a stranger's request body and trust its shape, and the
+model deserves no more trust. Think of it as a client of your API that you don't control.
+
+## A message with a shape
+
+So don't ask. Give the API a schema alongside the messages, and let it hold the model to
+it. A schema is a description of the JSON you want: which fields, and what type each one
+is. Here it describes a ticket:
+
+<Figure
+  src="/img/foundations/structured-outputs/message-with-a-shape.svg"
+  alt="The same picture as before, with a yellow schema card added above the model and a green border around the model. The reply is now JSON that fits, and it arrives in your code as a Ticket object."
+  caption="The schema travels with the request, and the API holds the model to it. What comes back fits."
+/>
+
+In Python the schema is a class. [Pydantic](https://docs.pydantic.dev/) is a widely used
+library for describing data as typed classes, and the OpenAI client accepts its classes
+directly:
+
+<Annotated notes={[
+  {line: 14, text: <>In the first topic, <code>create()</code> asked for a free-form reply. Here, <code>parse()</code> sends a schema with the request, constraining the reply to the fields and types your code expects.</>},
+]}>
+
+```python file=snippets/foundations/structured_outputs.py#imports,client,ticket,read_ticket
+```
+
+</Annotated>
+
+The class is the schema: `Literal` limits `issue` to those four strings, like an enum.
+`text_format` hands the class to the API as a schema, and `output_parsed` on the reply
+holds the answer already turned into a `Ticket`.<Aside>Behind the scenes the API works in strict mode: every field required, no extra keys allowed. The SDK builds that schema from your class, so you rarely see it.</Aside>
+Here is an email that has everything:
+
+```python file=snippets/foundations/structured_outputs.py#late_order
+```
+
+<CodeBlock language="json" title="Output">{ex.late_order}</CodeBlock>
+
+That JSON is only the printed representation. In your code, `ticket` is still a `Ticket`
+object, so you can use its fields directly: `ticket.order_id`, `ticket.issue`, and
+`ticket.refund_requested`.
+
+OpenAI's name for this is Structured Outputs. The
+[guide](https://developers.openai.com/api/docs/guides/structured-outputs) recommends
+Structured Outputs whenever the model supports the feature, noting that <Underline>only Structured
+Outputs ensure schema adherence.</Underline>
+
+## When the reply is a request: tool calls
+
+Now a different email: `Order 4471 arrived two weeks late. Where is it now?` The answer
+is in the shop's database, and the model can't see the database. So it can't answer yet.
+What it can do is ask your code to look the order up.
+
+That is a *tool call*. You tell the model which functions it may ask for, and describe
+each one. When it needs one, it replies with the function's name and the inputs to use,
+in the same kind of fixed-shape message as before. It doesn't run anything itself. Your
+code runs the function, and the result goes back to the model, which then writes its
+answer.
+
+<StepFigure
+  src="/img/foundations/structured-outputs/same-message-different-arrow"
+  alt="A sequence with three participants: the model, your application, and get_order. Your application sends the customer question and available tools to the model. The model requests get_order with order_id 4471. Your application runs the function, receives order details, and sends the result back to the model. The model returns an answer using those details."
+  caption="Your application runs the requested function and sends its result back so the model can answer."
+  steps={[
+    'Your application sends the customer question and a description of the available tools to the model.',
+    'The model asks your application to call get_order with order_id "4471".',
+    'Your application runs get_order("4471").',
+    'The function returns the order details to your application.',
+    "Your application sends the function's result back to the model in another API request.",
+    'The model uses the order details to answer the customer question.',
+  ]}
+/>
+
+To offer a tool, you describe it: a name, a short description, and a schema for its
+inputs. That is the same kind of schema Pydantic built for `Ticket`, written out as plain
+JSON this time:
+
+```python file=snippets/foundations/structured_outputs.py#tool_definition
+```
+
+`strict` makes the API hold the inputs to the schema, as it did for `Ticket`. OpenAI's
+[function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+recommends always turning it on. Now we send the email, with the tool attached, to
+<Model name="chat" />:
+
+```python file=snippets/foundations/structured_outputs.py#tool_call
+```
+
+<CodeBlock language="text" title="Output">{ex.tool_call}</CodeBlock>
+
+The model didn't look anything up. It replied with the function's name, `get_order`, and
+the input to give it, `{"order_id":"4471"}`. Running the function and sending its result
+back is your code's job; the next topic walks through that whole loop.
+
+## Right shape, wrong meaning
+
+Back to tickets. A customer writes: "My parcel never showed up and I want a refund. Please
+sort this out." There is no order number anywhere in it, and `order_id` is a required
+string.
+
+<Q pause ask="What does the model put in order_id?">
+
+Something that is a string. The field is required, and "there is none" isn't a string, so the
+model has to write one. OpenAI's guide warns that the model will try to fit the schema even
+when the input can't fill it, which "can result in hallucinations." A weaker model might
+make up a number.
+
+</Q>
+
+```python file=snippets/foundations/structured_outputs.py#no_order_number
+```
+
+<CodeBlock language="json" title="Output">{ex.no_order_number.required}</CodeBlock>
+
+This model wrote the shortest string there is. It is valid JSON, it matches the schema,
+and it parses into a `Ticket` without a murmur. It is also useless, because there is no
+order `''`. <Underline>A schema promises the shape of a message, not that anything in it
+is true.</Underline>
+
+Look at `issue` too. The parcel never arrived, and the model chose `late`, though `other`
+was right there. A closed list always gets an answer, and not always the one you'd have
+picked.
+
+So there are two gates between the model and the rest of your program, and they
+check different things:
+
+<Figure
+  src="/img/foundations/structured-outputs/two-gates.svg"
+  alt="The model sends two messages. One carries order_id 4471 and one carries an empty string. Both pass gate 1, the schema, which checks the shape for you. At gate 2, your checks, which only you can write, the first goes on to use the ticket and the second is sent to ask the customer."
+  caption="The API guards the first gate. The second is yours, and it is where a shape-perfect message gets stopped."
+/>
+
+The first gate can be made more honest. The problem was a field that had no way to say
+"none", so let's give it one:
+
+```python file=snippets/foundations/structured_outputs.py#import_field,nullable_ticket {1,4}
+```
+
+Same email, the new class:
+
+```python file=snippets/foundations/structured_outputs.py#no_order_number_again
+```
+
+<CodeBlock language="json" title="Output">{ex.no_order_number_nullable}</CodeBlock>
+
+Now the schema can say "none", and the model does. `str | None` is a field that is always
+present and may hold `null`; strict mode doesn't allow a missing key.
+
+The second gate is plain code. Rules about your data can't live in a schema, because they
+depend on things the schema has never seen: what's in your database and who is logged in.
+OpenAI's guide says so itself: validate "any business rules that the schema does not express."
+Here is a stand-in database with one order, 4471, which belongs to a customer named dana:
+
+```python file=snippets/foundations/structured_outputs.py#check_ticket
+```
+
+We can try it on three hand-made tickets, one of them carrying an order number nobody has:
+
+```python file=snippets/foundations/structured_outputs.py#check_some_tickets
+```
+
+<CodeBlock language="text" title="Output">{[ex.checks.mine ?? 'None', ex.checks.someone_elses, ex.checks.invented].join('\n')}</CodeBlock>
+
+The first ticket is fine. The second is shaped perfectly and belongs to someone else, which
+the schema could never know. The third is what a made-up order number looks like from
+here. Whether it came from a careless model or from a hostile email, the check treats
+it the same. That is what dealing with a client you don't control looks like.
+
+## Three things can come back
+
+One more promise the schema doesn't make: that you get a message at all.
+
+<Figure
+  src="/img/foundations/structured-outputs/three-things-come-back.svg"
+  alt="The model has three arrows out. A green one brings a message that fits the schema. A red one brings a refusal, with no JSON, only the reason. A second red one brings a reply cut off at the token cap, with no JSON or half of it. All three feed one box, your handler, which returns a Ticket or a Failed."
+  caption="Only the top arrow carries a ticket. Your handler has to expect the other two."
+/>
+
+A refusal is the model declining to answer. It arrives as its own kind of item in the
+reply, with the reason in it and no JSON.
+A reply that hits `max_output_tokens` arrives with status `incomplete`, as the
+[reasoning topic](./reasoning-effort.mdx) showed, where hidden reasoning ate the whole
+cap. Here is a version of `read_ticket` that expects all three. `limits` passes any extra
+settings straight to the call, which we'll use in a moment:
+
+```python file=snippets/foundations/structured_outputs.py#import_failed,read_ticket_safely
+```
+
+It returns a `Ticket` or a `Failed`. Whether a `Failed` becomes a fixed message, a human or
+one more try is a decision for the caller, and the caller can only make it because the
+failure has a name. I can't make this model refuse a support email on demand, so the
+refusal branch is only exercised by a test with a faked reply. The cut-off branch we can
+run, by squeezing the cap, once with the default reasoning and once with reasoning
+turned off:
+
+```python file=snippets/foundations/structured_outputs.py#capped_calls
+```
+
+<CodeBlock language="text" title="Output">{[ex.capped.thinking_ate_it, ex.capped.cut_mid_json].join('\n')}</CodeBlock>
+
+<Note type="pitfall">
+
+`parse` validates the reply inside the call. When the reply is cut off in the middle of
+the JSON, as in the second run, `parse` raises `ValidationError` before you can read the
+status. That is why the call sits in a `try`. In the first run the cap was gone before
+any JSON was written, so nothing raised, and `status` was the only sign.
+
+</Note>
+
+## Which one do you use?
+
+Both start the same way: the model writes a message that fits a schema. What you do next
+is one question.
+
+<Figure
+  src="/img/foundations/structured-outputs/where-the-arrow-goes.svg"
+  alt="A blue box asks: does the model need a result before it can finish? The no arrow leads to structured output, where the message is the answer, for example extract fields, classify or route a ticket. The yes arrow leads to a tool call, where the message is a request, for example look up an order, fetch the policy or send a refund."
+  caption="Ask whether the model needs something from outside before it can finish. If so, the message is a request."
+/>
+
+<Underline>If the message is the answer, it's a structured output. If the message is a
+request, it's a tool call.</Underline> That is also OpenAI's own advice: function calling when the model connects to your
+tools and data, a schema on the reply when you are structuring what the model says back.
+An agent (the subject of Volume 3) usually does both over a run: a few tool calls while it
+gathers what it needs, then a message that is the answer.
+
+In both cases the model writes a message, and your code decides what it means.
+
+## But wait…
+
+<Questions>
+
+<Q ask="Does forcing a schema make the model worse at reasoning?">
+
+It's disputed. A [2024 preprint](https://arxiv.org/abs/2408.02442) reported lower
+reasoning scores under format restrictions, and a [rebuttal](https://blog.dottxt.ai/say-what-you-mean.html)
+from a company that sells structured-generation tooling found no loss once the prompts
+were matched. Reading either won't settle it for your task. Keys come out in schema order,
+so I'd put a field for working before the field that holds the answer, the same
+scratch-paper idea as the reasoning topic. Then check the two versions on your own
+emails.
+
+</Q>
+
+<Q ask="Should I retry when read_ticket_safely returns a Failed?">
+
+Once at most, and not blindly. A reply cut off at the cap can be retried with a higher
+cap. A refusal won't change by asking again, so show a fixed message or hand it to a
+person. A "no such order" from your own check is information for the customer, not a
+reason to ask the model again. Retrying until the output looks right turns an honest
+failure into a guess, the same trap as in the hallucination topic.
+
+</Q>
+
+<Q ask="Is this the same as with_structured_output in LangChain?">
+
+LangChain is a Python library that wraps model APIs, and `with_structured_output` is its
+version of this. It is the same feature behind a different front door: the wrapper makes
+these calls for you. The langchain-core topic later in this volume shows the two side by
+side.
+
+</Q>
+
+<Q ask="Can any JSON schema be used?">
+
+No. Strict mode needs every field required and no extra keys, and the root must be an
+object. It leaves out keywords such as `allOf`, `not` and `if`/`then`/`else`, and caps a
+schema at 5,000 properties and 10 levels of nesting (the guide lists the current limits).
+An unsupported schema is rejected when you send the request, so you find out while
+developing and not in production.
+
+</Q>
+
+</Questions>

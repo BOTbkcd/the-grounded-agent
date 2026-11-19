@@ -9,6 +9,7 @@ import StepFigure from '@site/src/components/StepFigure';
 import Tokens from '@site/src/components/Tokens';
 import {Questions, Q} from '@site/src/components/Questions';
 import Annotated from '@site/src/components/Annotated';
+import CodeBlock from '@theme/CodeBlock';
 
 function H1({children, ...props}: ComponentProps<'h1'>) {
   return (
@@ -37,4 +38,5 @@ export default {
   Questions,
   Q,
   Annotated,
+  CodeBlock,
 };
