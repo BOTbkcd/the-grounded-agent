@@ -230,9 +230,9 @@ Volume 2 has a topic on smaller vectors that shows how.
 
 <Q ask="Does the same text always give the same vector?">
 
-Almost. Embedding the question a second time gave a cosine of
-{fmt(ex.repeat.cosine, 7)} with the first, not exactly 1, because of tiny numeric
-differences.
+Embedding the question a second time gave a cosine of {fmt(ex.repeat.cosine, 7)}
+with the first: the vectors point almost exactly in the same direction. That score
+alone does not tell us whether every number in the vectors is identical.
 </Q>
 
 

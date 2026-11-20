@@ -41,20 +41,6 @@ def closed_book_call(client):
     return closed
 
 
-def ask_again(client, question):
-    # region again
-    answers = [
-        client.responses.create(
-            model="gpt-6-luna",
-            input=[{"role": "user", "content": question}],
-            store=False,
-        ).output_text
-        for _ in range(3)
-    ]
-    # endregion again
-    return answers
-
-
 def careful_calls(client, question):
     # region careful
     def ask_carefully(question):

@@ -1,24 +1,12 @@
 {
-  "run_date": "2026-11-16",
+  "run_date": "2026-11-20",
   "versions": {
     "openai": "3.49.0",
     "model": "gpt-6-luna"
   },
-  "question": "What is the default rate limit of the Brightwell Orders API?",
-  "status_question": "What HTTP status code does the Brightwell Orders API return when a request is rate limited?",
-  "closed": "The Brightwell Orders API’s default rate limit is **100 requests per minute per API key**.",
-  "repeat": [
-    "I can’t reliably verify the Brightwell Orders API’s default rate limit from the information available here. If you share the documentation link, I can check the exact limit.",
-    "The Brightwell API’s default rate limit is **100 requests per minute per client**.",
-    "The Brightwell Orders API’s default rate limit is **100 requests per minute**."
-  ],
-  "careful": {
-    "limit": "I don’t know.",
-    "status": "The Brightwell Orders API returns **HTTP 429 (Too Many Requests)** when a request is rate limited."
-  },
   "grounded": {
     "limit": "The default rate limit is 240 requests per minute per API key.",
-    "status": "The API returns HTTP 503 when a request is rate limited."
+    "status": "HTTP 503."
   },
   "cutoff": {
     "prompt": "Who won the most recent men's FIFA World Cup? One sentence.",

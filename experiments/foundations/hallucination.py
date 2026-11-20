@@ -1,11 +1,11 @@
 """Record the example outputs on the hallucination page.
 
-Not an experiment: a handful of calls whose outputs the page quotes. Each one uses the
-function the page shows, so the quoted answer comes from the code on the page. Writes
+Not an experiment: the calls whose outputs the page quotes (the grounded answers and
+the cutoff question). The grounded ones use the function the page shows. Writes
 experiments/results/foundations/hallucination.json with the run date and versions.
 
 Run: uv run python -m experiments.foundations.hallucination
-Needs OPENAI_API_KEY. Makes about 12 small calls.
+Needs OPENAI_API_KEY. Makes three small calls.
 """
 
 import json
@@ -19,9 +19,6 @@ from grounded.models import model
 from snippets.foundations.hallucination import (
     QUESTION,
     STATUS_QUESTION,
-    ask_again,
-    careful_calls,
-    closed_book_call,
     document,
     grounded_calls,
 )
@@ -32,17 +29,10 @@ CUTOFF_PROMPT = "Who won the most recent men's FIFA World Cup? One sentence."
 
 def run(client) -> dict:
     chat_model = model("chat").id
-    closed = closed_book_call(client)
-    limit, status = careful_calls(client, QUESTION)
     grounded_limit, grounded_status = grounded_calls(client, document, QUESTION, STATUS_QUESTION)
     return {
         "run_date": date.today().isoformat(),
         "versions": {"openai": version("openai"), "model": chat_model},
-        "question": QUESTION,
-        "status_question": STATUS_QUESTION,
-        "closed": closed.output_text,
-        "repeat": ask_again(client, QUESTION),
-        "careful": {"limit": limit, "status": status},
         "grounded": {"limit": grounded_limit, "status": grounded_status},
         "cutoff": {
             "prompt": CUTOFF_PROMPT,

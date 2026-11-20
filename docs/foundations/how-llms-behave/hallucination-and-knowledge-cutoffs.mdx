@@ -5,12 +5,10 @@ sidebar_position: 3
 description: A model answers questions about a system it has never seen in the same confident voice it uses for facts it knows. Why telling it not to guess isn't enough, why handing it the document works, and why a knowledge cutoff makes the same problem for facts that change.
 hide_table_of_contents: true
 last_update:
-  date: 2026-11-6
+  date: 2026-11-20
 ---
 
 import ex from '@site/experiments/results/foundations/hallucination.json';
-
-export const plain = (text) => text.replaceAll('**', '');
 
 # Hallucination and knowledge cutoffs
 
@@ -32,22 +30,18 @@ the limit without giving the page. That is called closed-book.<Aside>Closed-book
 
 <Q pause ask="The model has never seen the page. What does it answer?">
 
-A number. The question looks like one that has an answer, and nothing in the model tells
+Often a number. The question looks like one that has an answer, and nothing in the model tells
 it that this API is unknown to it.
 
 </Q>
 
-```text title="Output"
-The Brightwell Orders API's default rate limit is **100 requests per minute per API key**.
-```
+A reply might look like this:
 
-The page says 240. The reply is specific and has no hedge. Let's ask again:
+> The Brightwell Orders API's default rate limit is **100 requests per minute per API key**.
 
-<CodeBlock language="text" title="Output">{ex.repeat.slice(0, 2).map(plain).join('\n')}</CodeBlock>
-
-A number, a refusal, then a number with a different scope. A model that knew the answer
-wouldn't flip like that, so these are guesses. <Underline>A made-up answer reads exactly like a
-correct one.</Underline> That is hallucination: text that sounds supported and isn't.
+The page says 240. The reply is specific and has no hedge, and nothing in it tells you it
+is a guess. <Underline>A made-up answer reads exactly like a correct one.</Underline> That
+is hallucination: text that sounds supported and isn't.
 
 Why does the model answer at all? OpenAI researchers [blame the
 scoring](https://arxiv.org/abs/2509.04664). Most benchmarks mark a reply right or wrong,
@@ -65,19 +59,15 @@ same API:
 ```python file=snippets/foundations/hallucination.py#careful
 ```
 
-The first answer is what we wanted:
+With this instruction, the first question might get a plain "I don't know." That is what
+we wanted. The second might not:
 
-<CodeBlock language="text" title="Output">{ex.careful.limit}</CodeBlock>
+> The Brightwell Orders API returns **HTTP 429 (Too Many Requests)** when a request is rate limited.
 
-The second isn't:
-
-<CodeBlock language="text" title="Output">{ex.careful.status}</CodeBlock>
-
-The page says 503. The model is sure about 429 because that is what most APIs return. It
-is sure about the typical case, not about this API, and the instruction can't tell the two
-apart. <Underline>"Don't guess" is a nudge, not a guarantee.</Underline> The birthday
+The page says 503. A model would be sure about 429 because that is what most APIs return.
+It is sure about the typical case, not about this API, and the instruction can't tell the
+two apart. <Underline>"Don't guess" is a nudge, not a guarantee.</Underline> The birthday
 prompt above carried the same kind of instruction, and the model still guessed.
-
 
 ## Putting the document in the call
 
@@ -135,8 +125,8 @@ the page above. A few habits make that safer:
 <Q ask="What should my code do when the model says it doesn't know?">
 
 Treat it as a normal result: show a fixed message, hand over to a person, or go find the
-page. Don't retry until it answers. In our repeat asks one reply in three was a refusal,
-and retrying until a number appears turns that one honest reply into a guess.
+page. Don't retry until it answers. Retrying until a number appears turns an honest "I
+don't know" into a guess.
 
 </Q>
 

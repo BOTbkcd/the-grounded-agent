@@ -3,7 +3,6 @@ from types import SimpleNamespace
 from snippets.foundations.hallucination import (
     QUESTION,
     STATUS_QUESTION,
-    ask_again,
     careful_calls,
     closed_book_call,
     document,
@@ -30,12 +29,6 @@ def test_the_closed_book_call_sends_only_the_question():
     (message,) = client.bodies[0]["input"]
     assert message == {"role": "user", "content": QUESTION}
     assert client.bodies[0]["store"] is False
-
-
-def test_ask_again_asks_the_same_question_three_times():
-    client = FakeClient("a")
-    assert ask_again(client, "Q?") == ["a"] * 3
-    assert {b["input"][0]["content"] for b in client.bodies} == {"Q?"}
 
 
 def test_the_careful_calls_add_one_instruction_to_each_question():

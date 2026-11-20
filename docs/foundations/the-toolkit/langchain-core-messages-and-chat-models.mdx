@@ -10,19 +10,41 @@ last_update:
 
 import ex from '@site/experiments/results/foundations/langchain_core.json';
 
-# langchain-core: messages and chat models
+# Messages and chat models
 
 In [the first topic](../how-llms-behave/what-an-llm-call-is.mdx), the conversation was a list of dicts: `{"role": "user", "content": "..."}`.
 Once the model started calling tools, the list also held items of other shapes, tied
-together by a `call_id` that had to match. A dict checks nothing, so a misspelled key
-travels all the way to the API before anything complains.
+together by a `call_id` that had to match.
 
-This topic swaps the dicts, and the OpenAI client that took them, for two small packages.
-*langchain-core* defines the message classes and the one interface every chat model shares.
-*langchain-openai* implements that interface for OpenAI's models.<Aside>The book does not use the main `langchain` package, which adds more on top of these two.</Aside>
-From here on the book calls the model this way. LangGraph, the library the book builds its
-agents with and the next topic's subject, keeps a conversation as a list of these same
-message objects.
+That was fine for one call. A real application is many model calls and tool runs wired
+together, and something has to hold the conversation in one shape and carry it from step to
+step. Writing that yourself for every project, on top of one provider's request format, is
+the work this topic and the next few hand to a library.
+
+## Where LangChain fits
+
+*LangChain* is an open-source project for building applications on LLMs. It began as a way
+to wrap model calls and chain them together, and it has grown into a family of separate
+packages. The book uses three of them and leaves a fourth alone:
+
+| Package | What it is |
+|---|---|
+| `langchain-core` | The shared vocabulary: the message classes, the interface every chat model implements, the definition of a tool. It is small and contains no provider code. |
+| `langchain-openai` | Implements that interface for OpenAI's models. Every provider has its own such [package](https://docs.langchain.com/oss/python/integrations/chat/openai/). |
+| `langgraph` | Runs a program of model calls and tools as a graph of steps, and keeps state between them. |
+
+
+An agent, which Volume 3 builds, s a program that gives a model a goal and a set of tools, 
+executes the actions the model requests, feeds the results back into the model, and repeats this loop until the task is complete.
+LangGraph passes the conversation from step to step: the user's message, the model's reply,
+and any tool calls or results. For those steps to share that history, they need to use the
+same message types. `langchain-core` defines those types and the `invoke` interface that
+chat models share.
+
+`langchain-openai` is the other half. It turns those shared messages into OpenAI's request
+and the reply back into a message, so your steps never deal with OpenAI's format.<Aside>LangSmith is LangChain's hosted tracing service. The book traces with Langfuse instead.</Aside>
+
+From here on the book calls the model this way, not with the OpenAI client.
 
 ## The first call, again
 
@@ -294,20 +316,12 @@ outputs topic described. The cap here is deliberately tiny.
 
 </Note>
 
-## Why the book calls models this way
+## What the layer costs
 
-With one call, the raw client is simpler: one package, and you see the request you wrote. I
-moved the book to langchain-core for what comes after this page:
-
-- **One type for the conversation.** LangGraph keeps its state as a list of these messages.
-  Tool calls, tool results and replies all have a class, so nothing is a dict whose shape
-  you have to remember.
-- **Tools without the bookkeeping.** Arguments arrive parsed and results go back tied to
-  their call, as you just saw.
-- **Other providers.** The same messages work with the chat models of other providers,
-  listed on LangChain's
-  [integrations page](https://docs.langchain.com/oss/python/integrations/chat/openai/).
-  The book stays on OpenAI.
+With a single call, the raw client is simpler: one package, and you see the request you
+wrote. The book pays for the layer because everything after this page, LangGraph included,
+speaks in messages. Arguments arriving parsed and results going back tied to their call, as
+you just saw, is a bonus.
 
 What it costs is a layer between your code and the request. On this page it showed up twice:
 the default endpoint and the missing `strict` both differed from what the earlier topics set
