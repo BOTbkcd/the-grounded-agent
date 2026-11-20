@@ -42,16 +42,13 @@ same message types. `langchain-core` defines those types and the `invoke` interf
 chat models share.
 
 `langchain-openai` is the other half. It turns those shared messages into OpenAI's request
-and the reply back into a message, so your steps never deal with OpenAI's format.<Aside>LangSmith is LangChain's hosted tracing service. The book traces with Langfuse instead.</Aside>
-
+and the reply back into a message, so your steps never deal with OpenAI's format.
 From here on the book calls the model this way, not with the OpenAI client.
 
 ## The first call, again
 
 A *chat model* is an object with an `invoke` method: you pass it a list of messages and it
-returns one message. `ChatOpenAI` is the chat model for OpenAI. Both packages are already in
-the repo's `pyproject.toml`, and `ChatOpenAI` reads `OPENAI_API_KEY` from the environment,
-like the OpenAI client did. Here is the first call of the first topic, written with it:
+returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the first call of the first topic, written with it:
 
 <Annotated notes={[
   {line: 4, text: <>The same <code>store=False</code> as before. <code>use_responses_api=True</code> gets its own section below.</>},
