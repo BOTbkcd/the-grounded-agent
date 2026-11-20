@@ -1,0 +1,15 @@
+{
+  "run_date": "2026-11-21",
+  "versions": {
+    "langgraph": "1.2.21",
+    "langgraph-checkpoint": "4.3.1",
+    "langchain-core": "1.8.0",
+    "langchain-openai": "1.7.4",
+    "model": "gpt-6-luna"
+  },
+  "conflict": "At key 'notes': Can receive only one value per step. Use an Annotated key to handle multiple values.",
+  "joined": "['mentions an order number', 'customer is upset']",
+  "messages_alone": "[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello!')]\n[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello again!')]",
+  "history": "-1 ('__start__',) {}\n0 ('classify',) {'email': 'I want a refund.'}\n1 ('reply',) {'email': 'I want a refund.', 'kind': 'refund'}\n2 () {'email': 'I want a refund.', 'kind': 'refund', 'reply': 'Sorry about that.'}",
+  "two_threads": "Your order number is **4471**.\n4 2"
+}

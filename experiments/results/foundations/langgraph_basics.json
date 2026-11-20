@@ -1,0 +1,16 @@
+{
+  "run_date": "2026-11-21",
+  "versions": {
+    "langgraph": "1.2.21",
+    "langchain-core": "1.8.0",
+    "langchain-openai": "1.7.4",
+    "model": "gpt-6-luna"
+  },
+  "run": "{'email': 'Hi, my order 4471 arrived two weeks late. I want a refund.',\n 'kind': 'refund',\n 'reply': \"Sorry about that. We'll start your refund today.\"}\n{'email': 'Do you ship to Canada?',\n 'kind': 'other',\n 'reply': 'Thanks for writing. A person will reply soon.'}",
+  "stream": "{'classify': {'kind': 'refund'}}\n{'reply_refund': {'reply': \"Sorry about that. We'll start your refund today.\"}}",
+  "keyword_miss": "other",
+  "swap": "refund",
+  "overwrite": "['ai']",
+  "messages_state": "['human', 'ai']",
+  "two_questions": "['human', 'ai']\n['human', 'ai']\nI can’t see your order details. Check your order confirmation email or receipt for the order number."
+}
