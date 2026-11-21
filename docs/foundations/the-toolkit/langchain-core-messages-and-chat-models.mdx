@@ -34,8 +34,9 @@ packages. The book uses three of them and leaves a fourth alone:
 | `langgraph` | Runs a program of model calls and tools as a graph of steps, and keeps state between them. |
 
 
-An agent, which Volume 3 builds, s a program that gives a model a goal and a set of tools, 
+An agent, which Volume 3 builds, is a program that gives a model a goal and a set of tools, 
 executes the actions the model requests, feeds the results back into the model, and repeats this loop until the task is complete.
+
 LangGraph passes the conversation from step to step: the user's message, the model's reply,
 and any tool calls or results. For those steps to share that history, they need to use the
 same message types. `langchain-core` defines those types and the `invoke` interface that
@@ -48,7 +49,7 @@ From here on the book calls the model this way, not with the OpenAI client.
 ## The first call, again
 
 A *chat model* is an object with an `invoke` method: you pass it a list of messages and it
-returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the first call of the first topic, written with it:
+returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the first call of the first topic, re-written with it:
 
 <Annotated notes={[
   {line: 4, text: <>The same <code>store=False</code> as before. <code>use_responses_api=True</code> gets its own section below.</>},
@@ -78,27 +79,12 @@ and `first` is what the model sent back.
 
 ## Checking what it sends
 
-The request is now built for you, so you no longer see it. Before trusting that, let's look.
-Rather than set up a network proxy, we can intercept it inside the process: give the chat
-model a stand-in for the API that records whatever arrives and answers with an error. Nothing
-leaves your machine. This helper does that, and it works whenever you wonder what a library
-actually sends.
+`ChatOpenAI` builds the request for you now, so you no longer see it, and the library makes
+choices in it. Let's look at what these calls send. I got the requests below by pointing the
+same code at a [stand-in server](https://github.com/BOTbkcd/the-grounded-agent/blob/main/grounded/request_recorder.py)
+on my machine that prints what arrives instead of calling OpenAI.
 
-<Annotated notes={[
-  {line: 9, text: 'Plays the API. It records the request and replies with an error, so nothing leaves your machine.'},
-  {line: 16, text: <><code>http_client</code> hands the chat model a client of our own, one that routes every request to <code>stand_in</code>.</>},
-  {line: 17, text: <><code>max_retries=0</code> stops the library resending after the error, so exactly one request is recorded. <code>api_key</code> is a placeholder the stand-in never checks.</>},
-  {line: 20, text: 'The error reply makes invoke raise. We only wanted the request, so we ignore it.'},
-]}>
-
-```python file=snippets/foundations/langchain_core.py#capture_imports,capture
-```
-
-</Annotated>
-
-`capture` takes a function that uses the model, and any settings for the model as keyword
-arguments, so we can ask for any call. Let's capture the simplest one, a string passed to `invoke` (it becomes a single `HumanMessage`), with
-no other settings:
+Suppose we had left the two arguments off the model in the first block:
 
 ```python file=snippets/foundations/langchain_core.py#default_request
 ```
@@ -110,18 +96,18 @@ is easy to assume it matches the one you wrote code for.
 
 </Q>
 
-<CodeBlock language="json" title="Output">{ex.default_request}</CodeBlock>
+<CodeBlock language="text" title="Output">{ex.default_request}</CodeBlock>
 
-The URL ends in `/v1/chat/completions`. That is OpenAI's older API, the one that came
-before Responses, and it names the list `messages` where our calls named it `input`. `ChatOpenAI`
-chooses which API to call unless you tell it, and LangChain's
+The request goes to `/v1/chat/completions`. That is OpenAI's older API, the one that came
+before Responses, and it names the list `messages` where our calls named it `input`.
+`ChatOpenAI` chooses which API to call unless you tell it, and LangChain's
 [models page](https://docs.langchain.com/oss/python/langchain/models) names the switch,
-`use_responses_api`. Here it is, with the `store=False` from our first call:
+`use_responses_api`. Our `llm` sets it, so let's send the same history through that one:
 
 ```python file=snippets/foundations/langchain_core.py#explicit_request
 ```
 
-<CodeBlock language="json" title="Output">{ex.explicit_request}</CodeBlock>
+<CodeBlock language="text" title="Output">{ex.explicit_request}</CodeBlock>
 
 Now the request goes to the Responses API, and `input` holds the same `role` and `content`
 the first topic sent. The library adds a `type` of `message` to each item and a
@@ -166,18 +152,17 @@ reply object, not just its text, keeps everything the model returned. Let's run 
 The second turn answered from the first because `history` carried it. The model still
 keeps nothing between calls; the list is the memory, as in the first topic.
 
-What does the history become when it is sent? `capture` can show the item types of that
-request:
+What does the history become when it is sent? Here is the request for one more call with
+the history from above, listed by item type:
 
 ```python file=snippets/foundations/langchain_core.py#replayed_history
 ```
 
 <CodeBlock language="text" title="Output">{ex.replayed_history}</CodeBlock>
 
-Each message turned back into request items, and each reply brought a `reasoning` item
-along: the hidden reasoning block that came back with it. With `store=False` the API keeps
-nothing, so the library returns that block with the reply and sends it again on the next
-turn.
+Each message turned back into request items. A `reasoning` item is the hidden reasoning
+block that came back with a reply. With `store=False` the API keeps nothing, so a reply that
+arrived with one sends it again on the next turn.
 
 ## What comes back
 
@@ -224,19 +209,23 @@ langchain-core. The function comes first:
 
 We don't write the JSON schema by hand this time. A chat model's `bind_tools` method attaches
 tools to it, and passes any extra settings along, such as the `strict` flag from the
-structured outputs topic. Let's use `capture` to see what the model is told, first with a
-plain `bind_tools` and then with `strict=True`:
+structured outputs topic. Here is the same question with a plain `bind_tools` and then with
+`strict=True`, and the tool as the request carried it:
 
 ```python file=snippets/foundations/langchain_core.py#tool_definitions
 ```
 
-<CodeBlock language="text" title="Output">{ex.tool_definitions}</CodeBlock>
+<CodeBlock language="json" title="Output">{ex.tool_definition}</CodeBlock>
 
-The JSON is the tool as sent with a plain `bind_tools`. It has the name, the description
-and the schema, and no `strict`. The structured outputs topic recommended always turning
-`strict` on, so the API holds the model's inputs to the schema. The last two lines come from
-the same tool bound with `strict=True`: `strict` is now `True`, and the schema's
-`additionalProperties` is `False`, which forbids extra keys.
+That is the first call's tool. It has the name, the description and the schema, and no
+`strict`. The structured outputs topic recommended always turning `strict` on, so the API
+holds the model's inputs to the schema. The second call's tool is the same with two more
+entries:
+
+<CodeBlock language="text" title="Output">{ex.strict_adds}</CodeBlock>
+
+`strict` is now `true`, and the schema's `additionalProperties` is `false`, which forbids
+extra keys.
 
 Now the round trip. `bind_tools` returns a new model with the tools attached, and asking
 it a question that needs one gives an `AIMessage` with its `tool_calls` filled in:
@@ -284,7 +273,7 @@ the request and hands back a `Ticket` in place of an `AIMessage`:
 
 <CodeBlock language="text" title="Output">{ex.ticket}</CodeBlock>
 
-Is it the same request as before? We can ask `capture`:
+Is it the same request as before? Here is what the request said about the format:
 
 ```python file=snippets/foundations/langchain_core.py#schema_request
 ```
@@ -323,8 +312,8 @@ you just saw, is a bonus.
 What it costs is a layer between your code and the request. On this page it showed up twice:
 the default endpoint and the missing `strict` both differed from what the earlier topics set
 up. `langchain-openai` still uses OpenAI's client underneath; you just no longer write that
-code. So <Underline>when a call behaves oddly, capture the request before you debug anything
-else</Underline>.
+code. So <Underline>when a call behaves oddly, look at the request the library sent before you
+debug anything else</Underline>.
 
 ## But wait…
 
@@ -351,8 +340,8 @@ model call doesn't block the server.
 
 On the constructor, like the other arguments we passed. `ChatOpenAI(model="gpt-6-luna",
 use_responses_api=True, reasoning={"effort": "low"})` sends the same `reasoning` setting as
-the call in the [reasoning topic](../how-llms-behave/reasoning-effort.mdx). Run it through
-`capture` and the body has a `reasoning` field with the effort in it.
+the call in the [reasoning topic](../how-llms-behave/reasoning-effort.mdx). The request
+body then carries a `reasoning` field with the effort in it.
 
 </Q>
 

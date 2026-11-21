@@ -12,13 +12,6 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 # endregion imports
 
-# region capture_imports
-import json
-from contextlib import suppress
-
-import httpx
-# endregion capture_imports
-
 # region tool_imports
 from langchain_core.tools import tool
 # endregion tool_imports
@@ -32,47 +25,17 @@ from pydantic import BaseModel
 from grounded.config import load_env
 
 
-# region capture
-def capture(call, **options):
-    sent = []
-
-    def stand_in(request):
-        sent.append({"url": str(request.url), "body": json.loads(request.content)})
-        return httpx.Response(500)
-
-    llm = ChatOpenAI(
-        model="gpt-6-luna",
-        api_key="not-a-real-key",
-        http_client=httpx.Client(transport=httpx.MockTransport(stand_in)),
-        max_retries=0,
-        **options,
-    )
-    with suppress(Exception):
-        call(llm)
-    return sent[0]
-# endregion capture
-
-
-def show_default_request():
+def default_request(history):
     # region default_request
-    default = capture(lambda llm: llm.invoke("Hi, my order number is 4471."))
-    print(json.dumps(default, indent=2))
+    default_llm = ChatOpenAI(model="gpt-6-luna")
+    default_llm.invoke(history)
     # endregion default_request
-    return default
 
 
-def show_explicit_request():
+def explicit_request(llm, history):
     # region explicit_request
-    explicit = capture(
-        lambda llm: llm.invoke("Hi, my order number is 4471."),
-        # highlight-start
-        use_responses_api=True,
-        store=False,
-        # highlight-end
-    )
-    print(json.dumps(explicit, indent=2))
+    llm.invoke(history)
     # endregion explicit_request
-    return explicit
 
 
 def make_model():
@@ -121,12 +84,10 @@ def conversation(llm):
     return history, second
 
 
-def replayed_history(history):
+def replayed_history(llm, history):
     # region replayed_history
-    sent = capture(lambda llm: llm.invoke(history), use_responses_api=True, store=False)
-    print([item["type"] for item in sent["body"]["input"]])
+    llm.invoke(history)
     # endregion replayed_history
-    return sent
 
 
 # region get_order
@@ -137,20 +98,11 @@ def get_order(order_id: str) -> dict:
 # endregion get_order
 
 
-def show_tool_definitions():
+def tool_definitions(llm):
     # region tool_definitions
-    def tools_sent(**tool_options):
-        def call(llm):
-            return llm.bind_tools([get_order], **tool_options).invoke("Where is order 4471?")
-
-        return capture(call, use_responses_api=True)["body"]["tools"]
-
-    print(json.dumps(tools_sent(), indent=2))
-    strict = tools_sent(strict=True)[0]
-    print("strict:", strict["strict"])
-    print("additionalProperties:", strict["parameters"]["additionalProperties"])
+    llm.bind_tools([get_order]).invoke("Where is order 4471?")
+    llm.bind_tools([get_order], strict=True).invoke("Where is order 4471?")
     # endregion tool_definitions
-    return tools_sent(), tools_sent(strict=True)
 
 
 def tool_request(llm):
@@ -193,16 +145,10 @@ def read_ticket(llm):
     return ticket
 
 
-def show_schema_request():
+def schema_request(llm):
     # region schema_request
-    sent = capture(
-        lambda llm: llm.with_structured_output(Ticket).invoke("Order 4471 was late."),
-        use_responses_api=True,
-    )
-    schema = sent["body"]["text"]["format"]
-    print(schema["type"], schema["strict"], schema["schema"]["required"])
+    llm.with_structured_output(Ticket).invoke("Order 4471 was late.")
     # endregion schema_request
-    return sent["body"]["text"]
 
 
 def cut_off():
@@ -223,17 +169,12 @@ def cut_off():
 
 def main():
     llm = make_model()
-    show_default_request()
-    show_explicit_request()
     _, first = first_call(llm)
     reply_shape(first)
-    history, _ = conversation(llm)
-    replayed_history(history)
-    show_tool_definitions()
+    conversation(llm)
     with_tools, messages, wants_tool = tool_request(llm)
     tool_result(with_tools, messages, wants_tool)
     read_ticket(llm)
-    show_schema_request()
     cut_off()
 
 

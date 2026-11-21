@@ -9,7 +9,7 @@ import remarkCodeDefaults from './plugins/remark-code-defaults.mjs';
 
 // TODO: replace these two with your GitHub username and repo name.
 const GITHUB_USER = 'BOTbkcd';
-const REPO_NAME = 'agentic-ai-book';
+const REPO_NAME = 'the-grounded-agent';
 
 // Model names come from .env.example, the same file the Python code reads.
 const envDefaults = Object.fromEntries(

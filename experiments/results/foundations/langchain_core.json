@@ -1,19 +1,20 @@
 {
-  "run_date": "2026-11-20",
+  "run_date": "2026-11-21",
   "versions": {
     "langchain-core": "1.8.0",
     "langchain-openai": "1.7.4",
     "model": "gpt-6-luna"
   },
-  "default_request": "{\n  \"url\": \"https://api.openai.com/v1/chat/completions\",\n  \"body\": {\n    \"model\": \"gpt-6-luna\",\n    \"stream\": false,\n    \"messages\": [\n      {\n        \"content\": \"Hi, my order number is 4471.\",\n        \"role\": \"user\"\n      }\n    ]\n  }\n}",
-  "explicit_request": "{\n  \"url\": \"https://api.openai.com/v1/responses\",\n  \"body\": {\n    \"model\": \"gpt-6-luna\",\n    \"stream\": false,\n    \"input\": [\n      {\n        \"content\": \"Hi, my order number is 4471.\",\n        \"role\": \"user\",\n        \"type\": \"message\"\n      }\n    ],\n    \"store\": false\n  }\n}",
-  "reply_shape": "AIMessage\n['reasoning', 'text']\nThanks—what would you like help with regarding order 4471?\n{'input_tokens': 28, 'output_tokens': 51, 'total_tokens': 79, 'input_token_details': {'cache_creation': 0, 'cache_read': 0}, 'output_token_details': {'reasoning': 31}}",
+  "default_request": "POST /v1/chat/completions\n{\n  \"model\": \"gpt-6-luna\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"content\": \"You help shop customers. Be brief.\",\n      \"role\": \"system\"\n    },\n    {\n      \"content\": \"Hi, my order number is 4471.\",\n      \"role\": \"user\"\n    }\n  ]\n}",
+  "explicit_request": "POST /v1/responses\n{\n  \"model\": \"gpt-6-luna\",\n  \"stream\": false,\n  \"input\": [\n    {\n      \"content\": \"You help shop customers. Be brief.\",\n      \"role\": \"system\",\n      \"type\": \"message\"\n    },\n    {\n      \"content\": \"Hi, my order number is 4471.\",\n      \"role\": \"user\",\n      \"type\": \"message\"\n    }\n  ],\n  \"store\": false\n}",
+  "reply_shape": "AIMessage\n['reasoning', 'text']\nHi! What would you like help with on order 4471—checking its status, changing it, or something else?\n{'input_tokens': 28, 'output_tokens': 71, 'total_tokens': 99, 'input_token_details': {'cache_creation': 0, 'cache_read': 0}, 'output_token_details': {'reasoning': 40}}",
   "conversation": "Your order number is **4471**.",
-  "replayed_history": "['message', 'message', 'reasoning', 'message', 'message', 'reasoning', 'message']",
-  "tool_definitions": "[\n  {\n    \"type\": \"function\",\n    \"name\": \"get_order\",\n    \"description\": \"Look up one order by its number.\",\n    \"parameters\": {\n      \"properties\": {\n        \"order_id\": {\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"order_id\"\n      ],\n      \"type\": \"object\"\n    }\n  }\n]\nstrict: True\nadditionalProperties: False",
-  "tool_request": "[{'name': 'get_order', 'args': {'order_id': '4471'}, 'id': 'call_ayywByUdQ6ghMhyUHBVPs9un', 'type': 'tool_call'}]",
-  "tool_result": "content='{\"order_id\": \"4471\", \"status\": \"in transit\", \"expected_delivery\": \"Friday\"}' name='get_order' tool_call_id='call_ayywByUdQ6ghMhyUHBVPs9un'\nOrder 4471 is still in transit and is expected to arrive Friday.",
+  "replayed_history": "input items: message, message, reasoning, message, message, message",
+  "tool_definition": "{\n  \"type\": \"function\",\n  \"name\": \"get_order\",\n  \"description\": \"Look up one order by its number.\",\n  \"parameters\": {\n    \"properties\": {\n      \"order_id\": {\n        \"type\": \"string\"\n      }\n    },\n    \"required\": [\n      \"order_id\"\n    ],\n    \"type\": \"object\"\n  }\n}",
+  "strict_adds": "parameters.additionalProperties: false\nstrict: true",
+  "tool_request": "[{'name': 'get_order', 'args': {'order_id': '4471'}, 'id': 'call_9eeb8a4d212b4a67b0515f4469b7905b', 'type': 'tool_call'}]",
+  "tool_result": "content='{\"order_id\": \"4471\", \"status\": \"in transit\", \"expected_delivery\": \"Friday\"}' name='get_order' tool_call_id='call_9eeb8a4d212b4a67b0515f4469b7905b'\nOrder 4471 is currently in transit and is expected to arrive Friday. I’m sorry it arrived so late.",
   "ticket": "order_id='4471' issue='late' refund_requested=True",
-  "schema_request": "json_schema True ['order_id', 'issue', 'refund_requested']",
+  "schema_request": "type: json_schema\nstrict: true\nrequired: [\"order_id\", \"issue\", \"refund_requested\"]",
   "cut_off": "Structured Output response does not have a 'parsed' field nor a 'refusal' field. Received message:\nNone incomplete"
 }
