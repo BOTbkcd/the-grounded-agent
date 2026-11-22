@@ -150,8 +150,8 @@ thread, so we can count its saved messages:
 The assistant answers with the order number it was given in the first call. The graph loaded
 the last checkpoint of the `dana` thread, the `add_messages` reducer added the new question
 to the saved list, and the node sent the model the whole conversation. The numbers on the
-last line are the saved messages in each thread: four on `dana`, for two questions and two
-replies, and two on `sam`, whose thread knows nothing about the other.
+last line count each thread's saved messages. `dana` has four, for two questions and two
+replies. `sam` has two, and its thread knows nothing about the other.
 
 <Figure
   src="/img/foundations/graph-state/threads.svg"

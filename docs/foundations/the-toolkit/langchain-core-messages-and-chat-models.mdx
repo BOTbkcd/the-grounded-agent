@@ -34,8 +34,9 @@ packages. The book uses three of them and leaves a fourth alone:
 | `langgraph` | Runs a program of model calls and tools as a graph of steps, and keeps state between them. |
 
 
-An agent, which Volume 3 builds, is a program that gives a model a goal and a set of tools, 
-executes the actions the model requests, feeds the results back into the model, and repeats this loop until the task is complete.
+An agent is a program that gives a model a goal and a set of tools. It runs the actions the
+model requests, feeds the results back to the model, and repeats until the task is done.
+Volume 3 builds one.
 
 LangGraph passes the conversation from step to step: the user's message, the model's reply,
 and any tool calls or results. For those steps to share that history, they need to use the
@@ -80,56 +81,39 @@ and `first` is what the model sent back.
 ## Checking what it sends
 
 `ChatOpenAI` builds the request for you now, so you no longer see it, and the library makes
-choices in it. Let's look at what these calls send. I got the requests below by pointing the
+choices in it. Let's look at what these calls send. I got the request below by pointing the
 same code at a [stand-in server](https://github.com/BOTbkcd/the-grounded-agent/blob/main/grounded/request_recorder.py)
 on my machine that prints what arrives instead of calling OpenAI.
 
-Suppose we had left the two arguments off the model in the first block:
-
-```python file=snippets/foundations/langchain_core.py#default_request
-```
-
-<Q pause ask="Which API does this send to?">
-
-Not the Responses API the book has used so far. The library has a default of its own, and it
-is easy to assume it matches the one you wrote code for.
-
-</Q>
-
-<CodeBlock language="text" title="Output">{ex.default_request}</CodeBlock>
-
-The request goes to `/v1/chat/completions`. That is OpenAI's older API, the one that came
-before Responses, and it names the list `messages` where our calls named it `input`.
-`ChatOpenAI` chooses which API to call unless you tell it, and LangChain's
-[models page](https://docs.langchain.com/oss/python/langchain/models) names the switch,
-`use_responses_api`. Our `llm` sets it, so let's send the same history through that one:
+This is the request that `llm.invoke(history)` sent:
 
 ```python file=snippets/foundations/langchain_core.py#explicit_request
 ```
 
+<Annotated notes={[
+  {line: 4, text: 'Added by the library as default.'},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.explicit_request}</CodeBlock>
 
-Now the request goes to the Responses API, and `input` holds the same `role` and `content`
-the first topic sent. The library adds a `type` of `message` to each item and a
-`"stream": false` to the body. <Underline>Set `use_responses_api` yourself every time</Underline>,
-instead of depending on the library's default.
+</Annotated>
+
 
 ## Messages are objects
 
 Each message class stands for one role of the request:
 
-| Class | Becomes in the request | Holds |
+| Langchain Class | OpenAI Equivalent | Holds |
 |---|---|---|
-| `SystemMessage` | role `system` | your instructions |
-| `HumanMessage` | role `user` | what the person typed |
-| `AIMessage` | role `assistant` | the model's reply, and any tool calls it made |
-| `ToolMessage` | a `function_call_output` item | a tool's result, tied to the call it answers |
+| `SystemMessage` | `system` role | your instructions |
+| `HumanMessage` | `user` role | what the person typed |
+| `AIMessage` | `assistant` role | the model's reply, and any tool calls it made |
+| `ToolMessage` | `function_call_output` item | a tool's result, tied to the call it answers |
 
-The names differ from the API's: the library says *human* where the API says `user`. You
-can also pass plain strings and tuples such as `("human", "hi")`, which the library turns
-into messages, but the book writes the classes out so the code says which role each message has.
+You can also pass plain strings and tuples such as `("human", "hi")`, and the library turns them
+into messages. The book writes the classes out, so the code says which role each message has.
 
-The chat loop of the first topic becomes this:
+The chat loop of the first topic now becomes:
 
 <Annotated notes={[
   {line: 4, text: <>The whole reply goes into the history, not just its text. The first topic kept only <code>output_text</code>.</>},
@@ -152,18 +136,6 @@ reply object, not just its text, keeps everything the model returned. Let's run 
 The second turn answered from the first because `history` carried it. The model still
 keeps nothing between calls; the list is the memory, as in the first topic.
 
-What does the history become when it is sent? Here is the request for one more call with
-the history from above, listed by item type:
-
-```python file=snippets/foundations/langchain_core.py#replayed_history
-```
-
-<CodeBlock language="text" title="Output">{ex.replayed_history}</CodeBlock>
-
-Each message turned back into request items. A `reasoning` item is the hidden reasoning
-block that came back with a reply. With `store=False` the API keeps nothing, so a reply that
-arrived with one sends it again on the next turn.
-
 ## What comes back
 
 `invoke` returns an `AIMessage`, a message like the ones you send. What does it hold? Let's
@@ -178,14 +150,18 @@ No. This model did more than write text, so `content` holds several pieces.
 
 </Q>
 
+<Annotated notes={[
+  {line: 2, text: 'The block types: reasoning, then text.'},
+  {line: 4, text: 'Token counts, named the same for any provider.'},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.reply_shape}</CodeBlock>
 
-`content` is a list of *blocks*, each with a `type`. This model returned a `reasoning`
-block, a record of its hidden thinking, and then the `text` block with the answer. The
-`.text` property joins the text blocks into one string, so it is the one to print or
-store. The `usage_metadata` is the token count from the [tokens topic](../how-llms-behave/tokens-and-context-windows.mdx),
-with the same field names whichever provider the chat model wraps. It also breaks out cached
-input and reasoning tokens in nested dicts.
+</Annotated>
+
+`content` is a list of *blocks*, each with a `type`. A `reasoning` block is a record of the
+model's hidden thinking. The `usage_metadata` is the token count from the
+[tokens topic](../how-llms-behave/tokens-and-context-windows.mdx).
 
 On the [LangChain messages page](https://docs.langchain.com/oss/python/langchain/messages),
 `AIMessage` also has `tool_calls`, `id` and `response_metadata`, which holds what the API
@@ -222,10 +198,14 @@ That is the first call's tool. It has the name, the description and the schema, 
 holds the model's inputs to the schema. The second call's tool is the same with two more
 entries:
 
+<Annotated notes={[
+  {line: 1, text: 'No extra keys allowed.'},
+  {line: 2, text: 'Inputs held to the schema.'},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.strict_adds}</CodeBlock>
 
-`strict` is now `true`, and the schema's `additionalProperties` is `false`, which forbids
-extra keys.
+</Annotated>
 
 Now the round trip. `bind_tools` returns a new model with the tools attached, and asking
 it a question that needs one gives an `AIMessage` with its `tool_calls` filled in:
@@ -235,7 +215,7 @@ it a question that needs one gives an `AIMessage` with its `tool_calls` filled i
 
 <CodeBlock language="text" title="Output">{ex.tool_request}</CodeBlock>
 
-Each tool call is already a dict: the `args` are a real dict, not a JSON string to
+Each tool call is already a dict. The `args` are a real dict, not a JSON string to
 `json.loads`, and the call has an `id`, the `call_id` of the earlier topic. The model has not
 run anything. We do, and send the result back:
 
@@ -325,6 +305,16 @@ debug anything else</Underline>.
 model class from a string. That helps if the provider comes from configuration at run time.
 I import `ChatOpenAI` directly: your editor shows its arguments, and the book needs
 nothing else from `langchain`. If you want to switch providers by config, add it then.
+
+</Q>
+
+<Q ask="Does it matter which API the library calls?">
+
+Yes, more as you go. Both are supported, but OpenAI's
+[migration guide](https://developers.openai.com/api/docs/guides/migrate-to-responses)
+says reasoning models work better on Responses. It also says that from GPT-5.4 on, Chat
+Completions does not support tool calling with a reasoning effort other than `none` (as of 2026-11).
+Setting `use_responses_api=True` keeps you on Responses, where that limit doesn't apply.
 
 </Q>
 

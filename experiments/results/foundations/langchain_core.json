@@ -5,11 +5,9 @@
     "langchain-openai": "1.7.4",
     "model": "gpt-6-luna"
   },
-  "default_request": "POST /v1/chat/completions\n{\n  \"model\": \"gpt-6-luna\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"content\": \"You help shop customers. Be brief.\",\n      \"role\": \"system\"\n    },\n    {\n      \"content\": \"Hi, my order number is 4471.\",\n      \"role\": \"user\"\n    }\n  ]\n}",
   "explicit_request": "POST /v1/responses\n{\n  \"model\": \"gpt-6-luna\",\n  \"stream\": false,\n  \"input\": [\n    {\n      \"content\": \"You help shop customers. Be brief.\",\n      \"role\": \"system\",\n      \"type\": \"message\"\n    },\n    {\n      \"content\": \"Hi, my order number is 4471.\",\n      \"role\": \"user\",\n      \"type\": \"message\"\n    }\n  ],\n  \"store\": false\n}",
   "reply_shape": "AIMessage\n['reasoning', 'text']\nHi! What would you like help with on order 4471—checking its status, changing it, or something else?\n{'input_tokens': 28, 'output_tokens': 71, 'total_tokens': 99, 'input_token_details': {'cache_creation': 0, 'cache_read': 0}, 'output_token_details': {'reasoning': 40}}",
-  "conversation": "Your order number is **4471**.",
-  "replayed_history": "input items: message, message, reasoning, message, message, message",
+  "conversation": "Your order number is 4471.",
   "tool_definition": "{\n  \"type\": \"function\",\n  \"name\": \"get_order\",\n  \"description\": \"Look up one order by its number.\",\n  \"parameters\": {\n    \"properties\": {\n      \"order_id\": {\n        \"type\": \"string\"\n      }\n    },\n    \"required\": [\n      \"order_id\"\n    ],\n    \"type\": \"object\"\n  }\n}",
   "strict_adds": "parameters.additionalProperties: false\nstrict: true",
   "tool_request": "[{'name': 'get_order', 'args': {'order_id': '4471'}, 'id': 'call_9eeb8a4d212b4a67b0515f4469b7905b', 'type': 'tool_call'}]",

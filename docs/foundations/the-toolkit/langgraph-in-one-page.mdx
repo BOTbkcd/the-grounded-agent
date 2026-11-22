@@ -16,8 +16,9 @@ A support assistant has two jobs: work out what a customer's email is about, and
 reply that fits. A refund request gets one reply, and everything else gets another.
 
 You could write that as two function calls and an `if`, and for something this small you
-should. It stops being enough when you want to look inside it: see what each step produced,
-stop after the first step and carry on later, or send the work back to an earlier step. A
+should. It stops being enough when you want to look inside it. You might want to see what
+each step produced, stop after the first step and carry on later, or send the work back to
+an earlier step. A
 series of function calls keeps its data in local variables, and a library can't see, save or
 restart from a local variable.
 
@@ -189,8 +190,8 @@ returns a fixed greeting, so we can watch what happens to the list:
 
 <CodeBlock language="text" title="Output">{ex.overwrite}</CodeBlock>
 
-Only the `ai` message is left. (`message.type` is `human` for a `HumanMessage` and `ai` for
-an `AIMessage`.) We started with a `human` message, the node returned a list with the
+Only the `ai` message is left. Here `message.type` is `human` for a `HumanMessage` and `ai`
+for an `AIMessage`. We started with a `human` message, the node returned a list with the
 greeting, and the returned list replaced the one in the state. The customer's message is
 gone.
 
@@ -242,9 +243,8 @@ each step and load it again for the next call. That is what the next topic is ab
 <Q ask="Do I need LangGraph for a simple chain of calls?">
 
 No. If your assistant is a straight line of two or three calls, plain functions are easier
-to read and to test. I'd reach for a graph when you need one of four things: a branch
-that depends on the data, a loop, a state you can save and resume, or a pause for a person
-to approve a step. The rest of this book needs them.
+to read and to test. I'd reach for a graph when you need a branch that depends on the
+data, a loop, saved state, or a pause for a person to approve a step. The rest of this book needs them.
 
 </Q>
 

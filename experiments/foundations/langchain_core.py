@@ -22,12 +22,10 @@ from grounded.request_recorder import requests_sent
 from snippets.foundations.langchain_core import (
     conversation,
     cut_off,
-    default_request,
     explicit_request,
     first_call,
     make_model,
     read_ticket,
-    replayed_history,
     reply_shape,
     schema_request,
     tool_definitions,
@@ -64,13 +62,10 @@ def run() -> dict:
     llm = make_model()
     history, first = first_call(llm)
     with_tools, messages, wants_tool = tool_request(llm)
-    conversation_history, _ = conversation(llm)
 
-    (default,) = requests_sent(lambda: default_request(history))
     (explicit,) = requests_sent(lambda: explicit_request(make_model(), history))
     plain, strict = requests_sent(lambda: tool_definitions(make_model()))
     (schema,) = requests_sent(lambda: schema_request(make_model()))
-    (replayed,) = requests_sent(lambda: replayed_history(make_model(), conversation_history))
 
     plain_tool = plain["body"]["tools"][0]
     strict_tool = strict["body"]["tools"][0]
@@ -84,12 +79,9 @@ def run() -> dict:
             "langchain-openai": version("langchain-openai"),
             "model": model("chat").id,
         },
-        "default_request": as_request(default),
         "explicit_request": as_request(explicit),
         "reply_shape": printed(reply_shape, first),
         "conversation": printed(lambda: conversation(llm)),
-        "replayed_history": "input items: "
-        + ", ".join(item["type"] for item in replayed["body"]["input"]),
         "tool_definition": json.dumps(plain_tool, indent=2),
         "strict_adds": "\n".join(added),
         "tool_request": str(wants_tool.tool_calls),

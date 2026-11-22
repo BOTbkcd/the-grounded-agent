@@ -11,5 +11,5 @@
   "joined": "['mentions an order number', 'customer is upset']",
   "messages_alone": "[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello!')]\n[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello again!')]",
   "history": "-1 ('__start__',) {}\n0 ('classify',) {'email': 'I want a refund.'}\n1 ('reply',) {'email': 'I want a refund.', 'kind': 'refund'}\n2 () {'email': 'I want a refund.', 'kind': 'refund', 'reply': 'Sorry about that.'}",
-  "two_threads": "Your order number is **4471**.\n4 2"
+  "two_threads": "Your order number is 4471.\n4 2"
 }
