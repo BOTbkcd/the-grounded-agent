@@ -13,15 +13,16 @@ import ex from '@site/experiments/results/foundations/graph_state.json';
 # Reducers, checkpoints and threads
 
 At the end of [the last topic](./langgraph-in-one-page.mdx), a customer told the assistant
-an order number, asked for it back in a second call, and the assistant couldn't answer. The
-first call was gone. A graph does not keep a run's state once the run ends.
+an order number. In a second call they asked for it back, and the assistant couldn't
+answer. The first call was gone. A graph does not keep a run's state once the run ends.
 
 What happens to the state is decided by two things. A *reducer* decides how a node's update
 is merged into the state. A *checkpointer* saves the state while the graph runs. We will
 look at each, and at the end the assistant will remember the order number.
 
 Both work in *steps*. LangGraph runs a graph one step at a time. In each step, it runs the
-nodes whose turn has come, and then applies their updates to the state. Our triage graph
+nodes that are ready, meaning the ones an edge has just led to, and then applies their
+updates to the state. Our triage graph
 from the last topic took two steps: `classify`, then a reply node.
 
 ## Merging an update into the state
@@ -31,14 +32,14 @@ one node writes a key. But two nodes can run in the same step, and then both may
 same key.
 
 Say that, before we reply, two independent checks read the email. One notices an order
-number, and the other notices an upset tone. Each adds a note to the state. (The checks here are
-stand-ins that always write their note, since the point is what happens to the writes.)
+number, and the other notices an upset tone. Each adds a note to the state. The checks here are stand-ins that always write their note,
+since the point is what happens to the writes.
 
 ```python file=snippets/foundations/graph_state.py#imports,checks
 ```
 
-Both checks should start as soon as the email arrives. An edge from `START` to each of them
-does that, and since both start together, they run in the same step:
+Both checks should start as soon as the email arrives, so each gets an edge from `START`.
+Nodes that become ready together run in the same step, so these two do:
 
 ```python file=snippets/foundations/graph_state.py#fan_out
 ```
@@ -53,8 +54,8 @@ First the version we know, with a plain list for the notes:
 
 The graph refuses to run, and the code catches the error, `InvalidUpdateError`, to print
 its first line. A plain key holds one value, and each write replaces it. Two writes in the
-same step leave the graph no way to pick between them, so it raises an error and leaves
-the choice to you.
+same step leave the graph no way to pick one. Keeping one would silently drop the other,
+so it raises an error and leaves the choice to you.
 
 The choice is a *reducer*: a function that takes the value a key held and an update to it,
 and returns the new value. Until now every key had the default reducer, which returns the
@@ -80,7 +81,7 @@ list. Any function of two arguments can be a reducer.
 
 The `MessagesState` from the last topic uses a reducer made for conversations, called
 `add_messages`. Here it is on its own, called by hand so we can see what it does. We set the
-ids ourselves so that the second call can reuse one:
+ids ourselves so that the second call can reuse one. A message without an `id` gets one from the reducer as it is added.
 
 ```python file=snippets/foundations/graph_state.py#message_imports,messages_alone
 ```
@@ -88,16 +89,15 @@ ids ourselves so that the second call can reuse one:
 <CodeBlock language="text" title="Output">{ex.messages_alone}</CodeBlock>
 
 The first call added a new message. The second call sent a message with an `id` the list
-already had, and the reducer replaced that message instead of adding another. When a
-message has no `id`, the reducer gives it one as it adds it. So `add_messages` adds new
-messages and replaces known ones. It is more than appending, which is why a conversation
-has its own reducer.
+already had, and the reducer replaced that message instead of adding another. That is how you edit a message the list already holds. So
+`add_messages` adds new messages and replaces known ones. It is more than appending, which
+is why a conversation has its own reducer.
 
 ## Saving the state after each step
 
 A reducer decides what the state becomes at the end of a step. A *checkpointer* saves it.
 After every step, it stores a copy of the state, called a *checkpoint*, along with which
-node runs next.
+node runs next. That is what lets a later call continue from that point.
 
 We turn it on by passing a checkpointer when we compile the graph. Here is a smaller version
 of the triage graph, with two nodes in a row, so there are few steps to look at:
@@ -105,24 +105,31 @@ of the triage graph, with two nodes in a row, so there are few steps to look at:
 ```python file=snippets/foundations/graph_state.py#checkpoint_imports,intake_state,intake_nodes,intake_graph
 ```
 
-`InMemorySaver` keeps the checkpoints in the memory of your program. A checkpointer needs a
-place to file what it saves, so every call passes a name for it, in a config dict as the
-second argument. LangGraph reads the name, `thread_id`, from under `"configurable"`. The
-next section explains it. For now it is just the label for this run's checkpoints.
-`get_state_history` returns the checkpoints as snapshots, newest first, each with a
-`.metadata`, a `.next` and a `.values`, so we reverse the list to read it in order:
+`InMemorySaver` keeps the checkpoints in your program's memory. A checkpointer files what it
+saves under a name, so every call passes one in a config, as the second argument. The name
+is `thread_id`. For now it is just the label for this run's checkpoints, and the next
+section explains it. Then `get_state_history` lists the checkpoints, newest first, so we
+reverse the list to read them in order:
+
+<Annotated notes={[
+  {line: 1, text: <>LangGraph looks for the name under the <code>"configurable"</code> key.</>},
+  {line: 4, text: <>Each snapshot has <code>.metadata</code>, <code>.next</code> (the nodes that run next) and <code>.values</code> (the state as saved).</>},
+]}>
 
 ```python file=snippets/foundations/graph_state.py#history
 ```
 
+</Annotated>
+
 <CodeBlock language="text" title="Output">{ex.history}</CodeBlock>
 
-Each line is one checkpoint: LangGraph's own number for it, the node that runs next, and the
-state as it was saved. The first, numbered `-1`, was saved before anything ran: the state is
-empty and the start of the graph is next. In the second, numbered `0`, the input has been
-loaded into the state and `classify` is next. After `classify` runs, the state has a
-`kind`. After `reply`, it has a `reply` and nothing is left to run, shown as `()`. Two
-node steps made four checkpoints, because the two before them count too.
+Each line is one checkpoint: LangGraph's own step number for it, the node that runs next,
+and the state as it was saved. The first, numbered `-1`, was saved before anything ran: the
+state is empty and the start of the graph is next. In the second, numbered `0`, the input
+has been loaded into the state and `classify` is next. After `classify` runs, the state has
+a `kind`. After `reply`, it has a `reply` and nothing is left to run, shown as `()`. So two
+node steps made four checkpoints: one after each node, plus the `-1` and `0` saved before
+the first node runs.
 
 <Underline>A checkpoint is the whole state at one point, plus what runs next.</Underline>
 It records every step, not only the last one.
@@ -136,9 +143,10 @@ Now the assistant from the last topic, with one change: the checkpointer.
 
 `llm` is the chat model from the langchain-core topic. Last time, two calls were two
 unrelated runs. This time we give both the same `thread_id`. A *thread* is one chain of
-checkpoints, named by its `thread_id`. When a call arrives with a name that already has
-checkpoints, the graph loads the last one as the starting state, and only then applies the
-new input. A call with a new name starts an empty chain. Let's ask the two questions on one
+checkpoints, named by its `thread_id`. If the name already has checkpoints, the graph
+loads the last one as the starting state. Only then does it apply the new input. A call with a new name starts an empty chain.
+
+Let's ask the two questions on one
 thread, and then start a second thread. `get_state` returns the latest checkpoint of a
 thread, so we can count its saved messages:
 
@@ -147,8 +155,9 @@ thread, so we can count its saved messages:
 
 <CodeBlock language="text" title="Output">{ex.two_threads}</CodeBlock>
 
-The assistant answers with the order number it was given in the first call. The graph loaded
-the last checkpoint of the `dana` thread, the `add_messages` reducer added the new question
+The assistant answers with the order number from the first call, so the problem from the
+last topic is gone. The graph loaded
+the last checkpoint of the `dana` thread. The `add_messages` reducer added the new question
 to the saved list, and the node sent the model the whole conversation. The numbers on the
 last line count each thread's saved messages. `dana` has four, for two questions and two
 replies. `sam` has two, and its thread knows nothing about the other.
@@ -180,15 +189,15 @@ all read the same threads.
 <Q ask="Can I go back to an earlier checkpoint?">
 
 Yes. Each snapshot from `get_state_history` has a `config` that includes its
-`checkpoint_id`. Invoke the graph with `None` as the input, meaning no new input, and that
-config, and it continues from that checkpoint, running only the nodes that came after it.
+`checkpoint_id`. Invoke the graph with that config and `None` as the input, which means no
+new input. It continues from that checkpoint and runs only the nodes that came after it.
 Replaying and forking runs is the subject of a later topic in Volume 3.
 
 </Q>
 
 <Q ask="What happens when a conversation gets long?">
 
-The saved list keeps growing, and since the node sends the whole list, each call carries more
+The saved list keeps growing. The node sends the whole list, so each call carries more
 tokens than the last, as in the [tokens topic](../how-llms-behave/tokens-and-context-windows.mdx).
 Checkpoints pile up too, one per step. LangGraph's documentation suggests deleting
 checkpoints older than some number of days with a scheduled job. Trimming or summarizing the

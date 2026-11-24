@@ -13,11 +13,11 @@ import ex from '@site/experiments/results/foundations/langchain_core.json';
 # Messages and chat models
 
 In [the first topic](../how-llms-behave/what-an-llm-call-is.mdx), the conversation was a list of dicts: `{"role": "user", "content": "..."}`.
-Once the model started calling tools, the list also held items of other shapes, tied
+Once the model started calling tools, the list also held tool calls and their results, tied
 together by a `call_id` that had to match.
 
 That was fine for one call. A real application is many model calls and tool runs wired
-together, and something has to hold the conversation in one shape and carry it from step to
+together. Something has to hold the conversation in one shape and carry it from step to
 step. Writing that yourself for every project, on top of one provider's request format, is
 the work this topic and the next few hand to a library.
 
@@ -29,8 +29,8 @@ packages. The book uses three of them and leaves a fourth alone:
 
 | Package | What it is |
 |---|---|
-| `langchain-core` | The shared vocabulary: the message classes, the interface every chat model implements, the definition of a tool. It is small and contains no provider code. |
-| `langchain-openai` | Implements that interface for OpenAI's models. Every provider has its own such [package](https://docs.langchain.com/oss/python/integrations/chat/openai/). |
+| `langchain-core` | The shared vocabulary: the message classes, the interface every chat model implements, the definition of a tool. It is small and knows nothing about any one provider. |
+| `langchain-openai` | Implements that interface for OpenAI's models. Each provider has a package like it; [here is the OpenAI one](https://docs.langchain.com/oss/python/integrations/chat/openai/). |
 | `langgraph` | Runs a program of model calls and tools as a graph of steps, and keeps state between them. |
 
 
@@ -44,7 +44,7 @@ same message types. `langchain-core` defines those types and the `invoke` interf
 chat models share.
 
 `langchain-openai` is the other half. It turns those shared messages into OpenAI's request
-and the reply back into a message, so your steps never deal with OpenAI's format.
+and the reply back into a message, so your code never deals with OpenAI's format.
 From here on the book calls the model this way, not with the OpenAI client.
 
 ## The first call, again
@@ -53,7 +53,6 @@ A *chat model* is an object with an `invoke` method: you pass it a list of messa
 returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the first call of the first topic, re-written with it:
 
 <Annotated notes={[
-  {line: 4, text: <>The same <code>store=False</code> as before. <code>use_responses_api=True</code> gets its own section below.</>},
   {line: 10, text: 'Sends the whole list and returns one message.'},
 ]}>
 
@@ -65,16 +64,15 @@ returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the firs
 There is one class per role: `SystemMessage` for your instructions and `HumanMessage` for
 what the person typed. `invoke` sends the list as one request, as `responses.create` did,
 and `first` is what the model sent back.
-
 <StepFigure
   src="/img/foundations/langchain-core/messages-to-requests"
-  alt="Sequence diagram with three participants: your code, ChatOpenAI and the model API. Your code holds a history of a SystemMessage and a HumanMessage and calls invoke on ChatOpenAI. ChatOpenAI turns the message objects into request items and posts to the Responses endpoint. The API replies with response JSON. ChatOpenAI turns the JSON into an AIMessage and returns it to your code."
-  caption="ChatOpenAI sits between your code and the API. It builds the request from your messages and wraps the reply."
+  alt="Your code holds a stack of message cards: a SystemMessage and a HumanMessage. ChatOpenAI turns them into a request, an input list with a system item and a user item, and sends it to the OpenAI API. The API replies with an output holding a reasoning item and a text item. ChatOpenAI turns that into an AIMessage card, which joins the stack in your code."
+  caption="ChatOpenAI turns your message objects into a request and the reply back into a message."
   steps={[
-    'Your code builds the history from message objects and calls invoke.',
-    'ChatOpenAI turns each message into a request item and posts to the Responses endpoint.',
-    'The API replies with its usual JSON.',
-    'ChatOpenAI wraps the JSON as an AIMessage and returns it.',
+    'Your code calls invoke with its stack of messages.',
+    'ChatOpenAI turns each message into an item of the request.',
+    'The API replies with items of its own: reasoning, then text.',
+    'ChatOpenAI turns the reply into an AIMessage, which joins the history.',
   ]}
 />
 
@@ -90,13 +88,10 @@ This is the request that `llm.invoke(history)` sent:
 ```python file=snippets/foundations/langchain_core.py#explicit_request
 ```
 
-<Annotated notes={[
-  {line: 4, text: 'Added by the library as default.'},
-]}>
-
 <CodeBlock language="text" title="Output">{ex.explicit_request}</CodeBlock>
 
-</Annotated>
+Every setting here came from our code except `"stream": false`. The library added that one
+itself, and it means the reply comes back whole instead of in pieces as it is written.
 
 
 ## Messages are objects
@@ -164,12 +159,12 @@ model's hidden thinking. The `usage_metadata` is the token count from the
 [tokens topic](../how-llms-behave/tokens-and-context-windows.mdx).
 
 On the [LangChain messages page](https://docs.langchain.com/oss/python/langchain/messages),
-`AIMessage` also has `tool_calls`, `id` and `response_metadata`, which holds what the API
-reported besides the text, such as the response's `status`. We will meet `tool_calls` next.
+`AIMessage` also has `tool_calls`, `id` and `response_metadata`. The last one holds what the
+API reported besides the text, such as the response's `status`. We will meet `tool_calls` next.
 
 ## Tools
 
-The [structured outputs topic](../how-llms-behave/structured-outputs.mdx) ran one tool round trip: the model asks for `get_order`, your
+The [structured outputs topic](../how-llms-behave/structured-outputs.mdx) ran one tool round trip. The model asks for `get_order`, your
 code runs it, and the result goes back under the call's id. Here it is with
 langchain-core. The function comes first:
 
@@ -185,8 +180,8 @@ langchain-core. The function comes first:
 
 We don't write the JSON schema by hand this time. A chat model's `bind_tools` method attaches
 tools to it, and passes any extra settings along, such as the `strict` flag from the
-structured outputs topic. Here is the same question with a plain `bind_tools` and then with
-`strict=True`, and the tool as the request carried it:
+structured outputs topic. Here is the same question twice, once with a plain `bind_tools`
+and once with `strict=True`. The output is the tool as the first request carried it:
 
 ```python file=snippets/foundations/langchain_core.py#tool_definitions
 ```
@@ -231,7 +226,7 @@ run anything. We do, and send the result back:
 <CodeBlock language="text" title="Output">{ex.tool_result}</CodeBlock>
 
 The first line is the `ToolMessage` that calling the tool returned. Its `tool_call_id` is the
-id of the call it answers, which LangChain's messages page says must match, and calling the
+id of the call it answers. LangChain's messages page says the two must match, and calling the
 tool filled it in for us. Compare with the earlier topic: no `json.loads`, and no copying
 an id by hand. The loop is there because a reply can hold several tool calls, as that topic
 noted.
@@ -253,7 +248,7 @@ the request and hands back a `Ticket` in place of an `AIMessage`:
 
 <CodeBlock language="text" title="Output">{ex.ticket}</CodeBlock>
 
-Is it the same request as before? Here is what the request said about the format:
+Did the schema change the request? Let's see what it said about the format:
 
 ```python file=snippets/foundations/langchain_core.py#schema_request
 ```
@@ -261,7 +256,7 @@ Is it the same request as before? Here is what the request said about the format
 <CodeBlock language="text" title="Output">{ex.schema_request}</CodeBlock>
 
 It is a `json_schema` format in strict mode, with all three fields required: the strict mode
-the structured outputs topic described. The gate has the same limit as before. The reply has
+the structured outputs topic described. Strict mode has the same limit as before. The reply has
 the right shape, and checking what it means is still your code's job.
 
 <Note type="pitfall">
@@ -286,12 +281,11 @@ outputs topic described. The cap here is deliberately tiny.
 
 With a single call, the raw client is simpler: one package, and you see the request you
 wrote. The book pays for the layer because everything after this page, LangGraph included,
-speaks in messages. Arguments arriving parsed and results going back tied to their call, as
-you just saw, is a bonus.
+speaks in messages. Arguments that arrive parsed and results that go back tied to their call, as
+you just saw, are a bonus.
 
 What it costs is a layer between your code and the request. On this page it showed up twice:
-the default endpoint and the missing `strict` both differed from what the earlier topics set
-up. `langchain-openai` still uses OpenAI's client underneath; you just no longer write that
+the library added a setting we never wrote, and it left out `strict` until we asked for it. `langchain-openai` still uses OpenAI's client underneath; you just no longer write that
 code. So <Underline>when a call behaves oddly, look at the request the library sent before you
 debug anything else</Underline>.
 
@@ -313,7 +307,7 @@ nothing else from `langchain`. If you want to switch providers by config, add it
 Yes, more as you go. Both are supported, but OpenAI's
 [migration guide](https://developers.openai.com/api/docs/guides/migrate-to-responses)
 says reasoning models work better on Responses. It also says that from GPT-5.4 on, Chat
-Completions does not support tool calling with a reasoning effort other than `none` (as of 2026-11).
+Completions does not support tool calling with a reasoning effort other than `none`.
 Setting `use_responses_api=True` keeps you on Responses, where that limit doesn't apply.
 
 </Q>
