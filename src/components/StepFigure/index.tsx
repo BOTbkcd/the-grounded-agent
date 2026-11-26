@@ -1,6 +1,7 @@
-import {useState, type KeyboardEvent, type ReactNode} from 'react';
+import {useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react';
 import clsx from 'clsx';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import figureStyles from '../Figure/styles.module.css';
 import styles from './styles.module.css';
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
   caption: ReactNode;
   /** One sentence per step, in order. Frame N shows step N. */
   steps: ReactNode[];
+  imageStyle?: CSSProperties;
 };
 
 /**
@@ -20,11 +22,15 @@ type Props = {
  * returns to the full view. All frames are stacked in one grid cell, so switching
  * never shifts the page.
  */
-export default function StepFigure({src, alt, caption, steps}: Props): ReactNode {
+export default function StepFigure({src, alt, caption, steps, imageStyle}: Props): ReactNode {
   const [step, setStep] = useState(0); // 0 is the full diagram
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const n = steps.length;
   const base = useBaseUrl(src);
+  const zoomIconSrc = useBaseUrl('/img/zoom-in.svg');
+  const closeIconSrc = useBaseUrl('/img/cross.svg');
   const frames = [`${base}.svg`, ...steps.map((_, i) => `${base}.step-${i + 1}.svg`)];
+  const currentCaption = step === 0 ? caption : steps[step - 1];
   const next = () => setStep((s) => (s + 1) % (n + 1));
   const back = () => setStep((s) => Math.max(0, s - 1));
   const onKey = (e: KeyboardEvent) => {
@@ -33,12 +39,20 @@ export default function StepFigure({src, alt, caption, steps}: Props): ReactNode
   };
 
   return (
-    <figure className={styles.figure} onKeyDown={onKey}>
+    <figure className={figureStyles.figure} onKeyDown={onKey}>
+      <button
+        className={figureStyles.zoomButton}
+        type="button"
+        aria-label={`Zoom image: ${alt}`}
+        onClick={() => dialogRef.current?.showModal()}>
+        <img className={figureStyles.zoomIcon} src={zoomIconSrc} alt="" />
+      </button>
       <div className={styles.frames}>
         {frames.map((f, i) => (
           <img
             key={f}
             className={clsx(styles.image, i === step && styles.shown)}
+            style={imageStyle}
             src={f}
             alt={i === 0 ? alt : ''}
             aria-hidden={i !== step}
@@ -48,7 +62,7 @@ export default function StepFigure({src, alt, caption, steps}: Props): ReactNode
       </div>
       <figcaption className={styles.caption}>
         <div className={styles.text} aria-live="polite">
-          {step === 0 ? caption : steps[step - 1]}
+          {currentCaption}
         </div>
         <div className={styles.controls}>
           {step > 0 && (
@@ -62,6 +76,23 @@ export default function StepFigure({src, alt, caption, steps}: Props): ReactNode
           </button>
         </div>
       </figcaption>
+      <dialog
+        ref={dialogRef}
+        className={figureStyles.zoom}
+        aria-label={alt}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialogRef.current?.close();
+        }}>
+        <button
+          className={figureStyles.zoomClose}
+          type="button"
+          aria-label="Close enlarged image"
+          onClick={() => dialogRef.current?.close()}>
+          <img className={figureStyles.closeIcon} src={closeIconSrc} alt="" />
+        </button>
+        <img className={figureStyles.zoomImage} src={frames[step]} alt={alt} />
+        <div className={styles.caption}>{currentCaption}</div>
+      </dialog>
     </figure>
   );
 }

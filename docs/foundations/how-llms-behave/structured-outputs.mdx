@@ -23,14 +23,7 @@ asks your code to do something (the docs call this function calling).
 
 ## Text in, text out
 
-Every call so far in this book has had the same shape:
-
-<Figure
-  src="/img/foundations/structured-outputs/text-in-text-out.svg"
-  alt="Your code sends messages to the model. The model's reply comes back as text, which goes into json.loads in your code. A red box under it says: maybe JSON, maybe a polite sentence."
-  caption="What reaches your code is text. Nothing in this picture promises it parses."
-/>
-
+Every call so far in this book has had the same shape: text in, text out.
 The reply is text. Ask for JSON in the prompt and you get text that looks like JSON, which
 you hand to `json.loads` and hope it parses. That works until one reply opens with a
 friendly sentence before the braces, and then the parse fails.
@@ -45,9 +38,9 @@ it. A schema is a description of the JSON you want: which fields, and what type 
 is. Here it describes a ticket:
 
 <Figure
-  src="/img/foundations/structured-outputs/message-with-a-shape.svg"
-  alt="The same picture as before, with a yellow schema card added above the model and a green border around the model. The reply is now JSON that fits, and it arrives in your code as a Ticket object."
-  caption="The schema travels with the request, and the API holds the model to it. What comes back fits."
+  src="/img/foundations/structured-outputs/text-vs-structured-output.svg"
+  alt="Two rows, before and after. Before, messages go to the model, which sends back text; the text goes to your code, and it ends in a red cross because the text may not parse. After, a JSON schema goes into the model along with the messages; the model sends back a JSON file, which goes to your code and ends in a green check."
+  caption="Asking for JSON can still fail to parse; a schema-constrained response fits the shape your code expects."
 />
 
 In Python the schema is a class. [Pydantic](https://docs.pydantic.dev/) is a widely used

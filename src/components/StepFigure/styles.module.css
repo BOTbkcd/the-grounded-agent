@@ -1,12 +1,4 @@
-/* Same frame as Figure, plus step controls. */
-.figure {
-  margin: 2rem 0;
-  padding: 0.75rem 0.75rem 0.6rem;
-  background: #ffffff; /* figures stay light: diagrams are light-only */
-  border: 1px solid var(--fd-border, var(--paper-edge));
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
+/* Step controls; the frame and zoom styles come from Figure. */
 
 .frames {
   display: grid;

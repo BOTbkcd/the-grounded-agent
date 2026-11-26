@@ -1,4 +1,4 @@
-import {useRef, type ReactNode} from 'react';
+import {useRef, type CSSProperties, type ReactNode} from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './styles.module.css';
 
@@ -8,10 +8,11 @@ type Props = {
   alt: string;
   /** State the takeaway, not just what the image is. */
   caption: ReactNode;
+  imageStyle?: CSSProperties;
 };
 
 /** An image or diagram in a frame, with a handwritten caption. */
-export default function Figure({src, alt, caption}: Props): ReactNode {
+export default function Figure({src, alt, caption, imageStyle}: Props): ReactNode {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const imageSrc = useBaseUrl(src);
   const zoomIconSrc = useBaseUrl('/img/zoom-in.svg');
@@ -26,8 +27,14 @@ export default function Figure({src, alt, caption}: Props): ReactNode {
         onClick={() => dialogRef.current?.showModal()}>
         <img className={styles.zoomIcon} src={zoomIconSrc} alt="" />
       </button>
-      <img className={styles.image} src={imageSrc} alt={alt} loading="lazy" />
-      <dialog ref={dialogRef} className={styles.zoom} aria-label={alt}>
+      <img className={styles.image} style={imageStyle} src={imageSrc} alt={alt} loading="lazy" />
+      <dialog
+        ref={dialogRef}
+        className={styles.zoom}
+        aria-label={alt}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialogRef.current?.close();
+        }}>
         <button
           className={styles.zoomClose}
           type="button"

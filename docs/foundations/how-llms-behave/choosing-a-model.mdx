@@ -28,7 +28,7 @@ Let's take them in that order, starting with a distinction that people blur.
 
 <Figure
   src="/img/foundations/choosing-a-model/who-runs-it.svg"
-  alt="A grid. The columns are who runs the model: the vendor, a cloud for you, or you. Closed weights are a vendor's API or the same model on a big cloud, and are not offered to run yourself. Open weights are a provider's API, a server you rent, or your own machine, which is highlighted in green."
+  alt="A grid of two rows and three columns. The rows are closed weights and open weights. The columns are who runs the model: the vendor, a cloud you rent from, or you. Closed weights: the vendor's API, tagged this book, and the same model via a cloud, each a model inside a cloud; running it yourself is a dashed empty cell, not offered. Open weights: a provider's API, a model inside a cloud; a server you rent; and your own machine, both a model on a server stack, with your own machine highlighted in green."
   caption="Open-weight and self-hosted are different things. Only the bottom-right cell keeps the prompt on your own hardware."
 />
 
@@ -125,7 +125,7 @@ hour, busy or not.
 Say a server can produce one million tokens an hour at full load. If it is busy all hour,
 you got a million tokens for the hour's rent. If it is busy 10% of the time, you got
 100,000 for the same rent, so each token cost ten times as much. In general:
-cost per token = hourly cost ÷ (tokens per hour at full load × share of the time it is busy).
+` cost per token = hourly cost ÷ (tokens per hour at full load × share of the time it is busy)`.
 
 </Note>
 
