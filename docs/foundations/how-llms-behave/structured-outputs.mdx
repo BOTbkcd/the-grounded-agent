@@ -96,7 +96,7 @@ answer.
 
 <StepFigure
   src="/img/foundations/structured-outputs/same-message-different-arrow"
-  alt="A sequence with three participants: the model, your application, and get_order. Your application sends the customer question and available tools to the model. The model requests get_order with order_id 4471. Your application runs the function, receives order details, and sends the result back to the model. The model returns an answer using those details."
+  alt="The model on the left, your app in the middle and the get_order function on the right. Your app sends the question and the tools to the model. The model answers with a call to get_order. Your app runs get_order with 4471, and the function returns the order details. Your app sends the result to the model, and the model answers."
   caption="Your application runs the requested function and sends its result back so the model can answer."
   steps={[
     'Your application sends the customer question and a description of the available tools to the model.',
@@ -158,7 +158,7 @@ to the customer who is signed in?
 
 <Figure
   src="/img/foundations/structured-outputs/two-gates.svg"
-  alt="The model emits JSON for a Ticket with order_id 4471, issue late, and a refund requested. The schema confirms the fields and types match. Your code checks whether order 4471 belongs to the signed-in customer: Dana can use the ticket, but Sam is rejected because the order belongs to Dana."
+  alt="A ticket, a JSON file written by the model, passes a violet gate labelled schema and then a blue gate labelled your code. After the second gate, the ticket meets whichever customer is signed in. For Dana it ends in a green check. For Sam it ends in a red cross, because the order belongs to Dana."
   caption="Same shape; ownership decides who can use the ticket."
 />
 
