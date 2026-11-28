@@ -9,6 +9,7 @@ Needs OPENAI_API_KEY. Makes two small calls.
 """
 
 import json
+import os
 from contextlib import redirect_stdout
 from datetime import date
 from importlib.metadata import version
@@ -27,6 +28,7 @@ from snippets.foundations.graph_state import (
     two_threads,
 )
 
+os.environ.setdefault("COLUMNS", "100")  # rich wraps recorded output at this width
 OUT = ROOT / "experiments" / "results" / "foundations" / "graph_state.json"
 
 

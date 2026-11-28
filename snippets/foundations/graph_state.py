@@ -29,6 +29,8 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import MessagesState
 # endregion chat_imports
 
+from rich import print
+
 from grounded.config import load_env
 
 
@@ -65,7 +67,7 @@ def notes_conflict():
     try:
         graph.invoke({"email": "Order 4471 never arrived!!"})
     except InvalidUpdateError as error:
-        print(str(error).splitlines()[0])
+        print(error)
     # endregion conflict
 
 
@@ -87,9 +89,9 @@ def messages_alone():
     # region messages_alone
     history = [HumanMessage("Hi, I'm Dana.", id="1")]
     history = add_messages(history, [AIMessage("Hello!", id="2")])
-    print([(message.type, message.content) for message in history])
+    print(len(history), history[-1].content)
     history = add_messages(history, [AIMessage("Hello again!", id="2")])
-    print([(message.type, message.content) for message in history])
+    print(len(history), history[-1].content)
     # endregion messages_alone
     return history
 

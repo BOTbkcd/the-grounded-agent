@@ -61,7 +61,13 @@ The same call with `low`, printing how many reasoning tokens the model used:
 ```python file=snippets/foundations/reasoning.py#effort_call {5,9}
 ```
 
-<CodeBlock language="text" title="Output">{[ex.product_at_low.answer, `reasoning tokens: ${ex.product_at_low.reasoning_tokens}`].join('\n')}</CodeBlock>
+<Annotated notes={[
+  {line: 2, text: 'Reasoning tokens the call spent.'},
+]}>
+
+<CodeBlock language="text" title="Output">{[ex.product_at_low.answer, ex.product_at_low.reasoning_tokens].join('\n')}</CodeBlock>
+
+</Annotated>
 
 <StrikeThrough>The model can't multiply five-digit numbers.</StrikeThrough> It can, with
 {ex.product_at_low.reasoning_tokens} tokens of scratch paper. The reply is ten digits long, and the
@@ -129,7 +135,16 @@ used up before the reply starts:
 ```python file=snippets/foundations/reasoning.py#capped
 ```
 
-<CodeBlock language="text" title="Output">{[`${ex.capped.status} ${ex.capped.reason}`, `'${ex.capped.text}' ${ex.capped.output_tokens}`].join('\n')}</CodeBlock>
+<Annotated notes={[
+  {line: 1, text: 'The status'},
+  {line: 2, text: 'The reason it stopped'},
+  {line: 3, text: 'The reply text is empty'},
+  {line: 4, text: 'Output tokens billed'},
+]}>
+
+<CodeBlock language="text" title="Output">{[ex.capped.status, ex.capped.reason, ex.capped.text, ex.capped.output_tokens].join('\n')}</CodeBlock>
+
+</Annotated>
 
 The call spent all {ex.capped.output_tokens} tokens thinking, billed them and returned
 nothing. OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)

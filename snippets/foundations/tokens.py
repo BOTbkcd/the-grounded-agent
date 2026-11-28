@@ -35,9 +35,9 @@ def ask(client):
         store=False,
     )
     usage = reply.usage
-    print("input:    ", usage.input_tokens)
-    print("output:   ", usage.output_tokens)
-    print("reasoning:", usage.output_tokens_details.reasoning_tokens)
+    print(usage.input_tokens)
+    print(usage.output_tokens)
+    print(usage.output_tokens_details.reasoning_tokens)
     # endregion usage
     return usage
 
@@ -51,8 +51,8 @@ def cost(usage, input_price, output_price):
 
 def main():
     # region call
-    ids, pieces = tokens("Hi, my order number is 4471.")
-    print(len(ids), "tokens:", pieces)
+    _, pieces = tokens("Hi, my order number is 4471.")
+    print(pieces)
     # endregion call
     # region client
     client = OpenAI()

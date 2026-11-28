@@ -99,17 +99,20 @@ def test_swapping_the_classifier_changes_the_route_and_nothing_else(capsys):
 
 def test_a_plain_list_in_the_state_is_overwritten_by_the_node(capsys):
     overwrite_demo()
-    assert capsys.readouterr().out.strip() == "['ai']"
+    out = capsys.readouterr().out
+    assert "AIMessage" in out and "HumanMessage" not in out
 
 
 def test_messages_state_keeps_the_input_and_adds_the_reply(capsys):
     messages_state_demo()
-    assert capsys.readouterr().out.strip() == "['human', 'ai']"
+    out = capsys.readouterr().out
+    assert out.index("HumanMessage") < out.index("AIMessage")
 
 
 def test_each_invoke_starts_from_its_own_input_alone(capsys):
     llm = FakeModel()
-    first, second = two_questions(make_chat(llm))
-    assert capsys.readouterr().out.splitlines() == ["['human', 'ai']", "['human', 'ai']", "reply 2"]
+    second = two_questions(make_chat(llm))
+    out = capsys.readouterr().out
+    assert out.splitlines() == ["2", "reply 2"]
     assert [len(history) for history in llm.sent] == [1, 1]
-    assert first["messages"][0].content != second["messages"][0].content
+    assert second["messages"][0].content == "What is my order number?"

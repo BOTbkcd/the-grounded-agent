@@ -1,16 +1,16 @@
 {
-  "run_date": "2026-11-20",
+  "run_date": "2026-11-27",
   "versions": {
     "openai": "3.49.0",
     "pydantic": "2.14.3",
     "model": "gpt-6-luna"
   },
-  "late_order": "{\n  \"order_id\": \"4471\",\n  \"issue\": \"late\",\n  \"refund_requested\": true\n}",
+  "late_order": "Ticket(\n    order_id='4471',\n    issue='late',\n    refund_requested=True\n)",
   "checks": {
     "mine": null,
     "someone_elses": "That order belongs to someone else.",
     "invented": "There is no order 48213."
   },
   "tool_call": "get_order\n{\"order_id\":\"4471\"}",
-  "tool_answer": "Order 4471 is currently in transit and is expected to arrive Friday. I’m sorry it’s already two weeks late."
+  "tool_answer": "Order 4471 is still in transit and is expected to arrive Friday."
 }

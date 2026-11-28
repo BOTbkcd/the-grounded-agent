@@ -43,7 +43,6 @@ def embed_question(client):
     question = "How do I get my money back?"
     result = client.embeddings.create(model="text-embedding-3-small", input=question)
     question_vector = result.data[0].embedding
-    print(len(question_vector))
     # endregion embed
     return question_vector
 
@@ -63,7 +62,7 @@ def score_docs(client, question_vector):
     doc_vectors = [item.embedding for item in result.data]
 
     for doc, vector in zip(docs, doc_vectors):
-        print(f"{cosine(question_vector, vector):.2f}  {doc.split(':')[0]}")
+        print(round(cosine(question_vector, vector), 2), doc)
     # endregion scores
     scores = [cosine(question_vector, vector) for vector in doc_vectors]
     return doc_vectors, scores
@@ -100,7 +99,7 @@ def look_alikes(client):
 
     scores = [cosine(vectors[0], vector) for vector in vectors[1:]]
     for other, score in zip(others, scores):
-        print(f"{score:.2f}  {other}")
+        print(round(score, 2), other)
     # endregion look_alikes
     return others, scores
 

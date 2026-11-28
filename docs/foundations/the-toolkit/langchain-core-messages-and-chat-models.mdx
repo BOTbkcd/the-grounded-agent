@@ -13,44 +13,41 @@ import ex from '@site/experiments/results/foundations/langchain_core.json';
 # Messages and chat models
 
 In [the first topic](../how-llms-behave/what-an-llm-call-is.mdx), the conversation was a list of dicts: `{"role": "user", "content": "..."}`.
-Once the model started calling tools, the list also held tool calls and their results, tied
-together by a `call_id` that had to match.
+When the model started calling tools, the list also held the calls and their results. 
 
-That was fine for one call. A real application is many model calls and tool runs wired
-together. Something has to hold the conversation in one shape and carry it from step to
-step. Writing that yourself for every project, on top of one provider's request format, is
-the work this topic and the next few hand to a library.
+That was fine for one call. A real application makes many model calls and runs many tools. 
+Something has to keep the conversation in one shape and pass it from step to step.
+Writing that yourself for every project is a lot of work, and it ties you to one provider's request format. 
+This topic and the next few give that work to a library.
 
 ## Where LangChain fits
 
-*LangChain* is an open-source project for building applications on LLMs. It began as a way
-to wrap model calls and chain them together, and it has grown into a family of separate
-packages. The book uses three of them and leaves a fourth alone:
+*LangChain* is an open-source project for building applications on LLMs. It started as a way to 
+wrap model calls and chain them together. It has since grown into a family of separate packages. 
+The book uses three of them.
 
 | Package | What it is |
 |---|---|
-| `langchain-core` | The shared vocabulary: the message classes, the interface every chat model implements, the definition of a tool. It is small and knows nothing about any one provider. |
-| `langchain-openai` | Implements that interface for OpenAI's models. Each provider has a package like it; [here is the OpenAI one](https://docs.langchain.com/oss/python/integrations/chat/openai/). |
-| `langgraph` | Runs a program of model calls and tools as a graph of steps, and keeps state between them. |
+| `langchain-core` | The shared basics: the message classes, the interface every chat model follows, and the definition of a tool. It is small and knows nothing about any one provider. |
+| `langchain-openai` | Connects OpenAI's models to that interface. Each provider has a package like it. [Here is the OpenAI one](https://docs.langchain.com/oss/python/integrations/chat/openai/). |
+| `langgraph` | Runs model calls and tools as a graph of steps, and keeps state between them. |
 
 
-An agent is a program that gives a model a goal and a set of tools. It runs the actions the
-model requests, feeds the results back to the model, and repeats until the task is done.
-Volume 3 builds one.
+An agent is a program that gives a model a goal and a set of tools. It runs the actions the model asks for and feeds the results back. It repeats this until the task is done.
+Volume 3 delves more into this.
 
-LangGraph passes the conversation from step to step: the user's message, the model's reply,
-and any tool calls or results. For those steps to share that history, they need to use the
-same message types. `langchain-core` defines those types and the `invoke` interface that
-chat models share.
+LangGraph passes the conversation from step to step. That includes the user's message, the model's reply, 
+and any tool calls or results. For the steps to share that history, they need the same message types. 
+`langchain-core` defines those types.
 
-`langchain-openai` is the other half. It turns those shared messages into OpenAI's request
-and the reply back into a message, so your code never deals with OpenAI's format.
+`langchain-openai` is the other half. It turns the shared messages into OpenAI's request, and turns the reply back into a message. 
+Your code never has to deal with OpenAI's format directly.
 From here on the book calls the model this way, not with the OpenAI client.
 
 ## The first call, again
 
-A *chat model* is an object with an `invoke` method: you pass it a list of messages and it
-returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the first call of the first topic, re-written with it:
+A chat model takes a list of messages and returns a reply. In LangChain, you call it with `invoke` method.
+`ChatOpenAI` is the chat model for OpenAI. Here is the first call of the first topic, rewritten with it:
 
 <Annotated notes={[
   {line: 10, text: 'Sends the whole list and returns one message.'},
@@ -62,8 +59,7 @@ returns one message. `ChatOpenAI` is the chat model for OpenAI. Here is the firs
 </Annotated>
 
 There is one class per role: `SystemMessage` for your instructions and `HumanMessage` for
-what the person typed. `invoke` sends the list as one request, as `responses.create` did,
-and `first` is what the model sent back.
+what the person typed. `invoke` sends the list as one request, as `responses.create` did. `first` is what the model sent back.
 <StepFigure
   src="/img/foundations/langchain-core/messages-to-requests"
   alt="Your code holds a stack of message cards: a SystemMessage and a HumanMessage. ChatOpenAI turns them into a request, an input list with a system item and a user item, and sends it to the OpenAI API. The API replies with an output holding a reasoning item and a text item. ChatOpenAI turns that into an AIMessage card, which joins the stack in your code."
@@ -78,10 +74,9 @@ and `first` is what the model sent back.
 
 ## Checking what it sends
 
-`ChatOpenAI` builds the request for you now, so you no longer see it, and the library makes
-choices in it. Let's look at what these calls send. I got the request below by pointing the
+`ChatOpenAI` builds the request for you now. You no longer see it, and the library makes some choices in it. Let's look at what these calls send. I got the request below by pointing the
 same code at a [stand-in server](https://github.com/BOTbkcd/the-grounded-agent/blob/main/grounded/request_recorder.py)
-on my machine that prints what arrives instead of calling OpenAI.
+on my machine. It prints what arrives instead of calling OpenAI.
 
 This is the request that `llm.invoke(history)` sent:
 
@@ -90,8 +85,7 @@ This is the request that `llm.invoke(history)` sent:
 
 <CodeBlock language="text" title="Output">{ex.explicit_request}</CodeBlock>
 
-Every setting here came from our code except `"stream": false`. The library added that one
-itself, and it means the reply comes back whole instead of in pieces as it is written.
+Every setting here came from our code except `"stream": false`. The library added that one itself. It means the reply comes back whole, not in pieces.
 
 
 ## Messages are objects
@@ -105,8 +99,7 @@ Each message class stands for one role of the request:
 | `AIMessage` | `assistant` role | the model's reply, and any tool calls it made |
 | `ToolMessage` | `function_call_output` item | a tool's result, tied to the call it answers |
 
-You can also pass plain strings and tuples such as `("human", "hi")`, and the library turns them
-into messages. The book writes the classes out, so the code says which role each message has.
+You can also pass plain strings and tuples such as `("human", "hi")`. The library turns them into messages. The book writes the classes out so the code shows each message's role.
 
 The chat loop of the first topic now becomes:
 
@@ -119,54 +112,45 @@ The chat loop of the first topic now becomes:
 
 </Annotated>
 
-Each turn appends a `HumanMessage`, sends everything, and appends the reply. Appending the
-reply object, not just its text, keeps everything the model returned. Let's run two turns.
-`second.text` is the reply's text as a string, which the next section explains.
+Each turn adds a `HumanMessage`, sends everything, and adds the reply. We add the whole reply object, not just its text, so nothing the model returned is lost. Here's a two-turn conversation:
 
+<Annotated notes={[
+  {line: 4, text: <><code>second.text</code> is the LLM's reply as a string.</>},
+]}>
 ```python file=snippets/foundations/langchain_core.py#conversation
 ```
+</Annotated>
 
 <CodeBlock language="text" title="Output">{ex.conversation}</CodeBlock>
 
-The second turn answered from the first because `history` carried it. The model still
-keeps nothing between calls; the list is the memory, as in the first topic.
+The second turn could answer because `history` carried the first. The model still keeps nothing between calls. The list is the memory, as in the first topic.
 
 ## What comes back
 
-`invoke` returns an `AIMessage`, a message like the ones you send. What does it hold? Let's
-print the parts we will use:
+`invoke` returns the model's reply as an `AIMessage`. What does it hold? Let's
+print the two parts we use most:
 
 ```python file=snippets/foundations/langchain_core.py#reply_shape
 ```
 
-<Q pause ask="What is first.content, a string?">
-
-No. This model did more than write text, so `content` holds several pieces.
-
-</Q>
-
 <Annotated notes={[
-  {line: 2, text: 'The block types: reasoning, then text.'},
-  {line: 4, text: 'Token counts, named the same for any provider.'},
+  {line: 1, text: 'The reply text.'},
+  {line: 2, text: 'Token counts, named the same for any provider.'},
 ]}>
 
 <CodeBlock language="text" title="Output">{ex.reply_shape}</CodeBlock>
 
 </Annotated>
 
-`content` is a list of *blocks*, each with a `type`. A `reasoning` block is a record of the
-model's hidden thinking. The `usage_metadata` is the token count from the
+`text` is the reply as a string. The `usage_metadata` is the token count from the
 [tokens topic](../how-llms-behave/tokens-and-context-windows.mdx).
 
-On the [LangChain messages page](https://docs.langchain.com/oss/python/langchain/messages),
-`AIMessage` also has `tool_calls`, `id` and `response_metadata`. The last one holds what the
-API reported besides the text, such as the response's `status`. We will meet `tool_calls` next.
+The message also has a `content`, a list of *blocks*, each with a `type`. This model's reply starts with a `reasoning` block, a record of its hidden thinking, then a `text` block. The `text` property joins the text blocks. We don't print `content` here, because the reasoning block holds that thinking in a long encrypted string.
 
 ## Tools
 
-The [structured outputs topic](../how-llms-behave/structured-outputs.mdx) ran one tool round trip. The model asks for `get_order`, your
-code runs it, and the result goes back under the call's id. Here it is with
-langchain-core. The function comes first:
+The [structured outputs topic](../how-llms-behave/structured-outputs.mdx) ran one tool round trip. 
+The model asked for `get_order`. Your code ran it, and then sent the result back with the ID of that call. Here is the same logic with LangChain:
 
 <Annotated notes={[
   {line: 3, text: <><code>@tool</code> turns the function into a tool object. Its name, docstring and type hints become the name, description and input schema.</>},
@@ -178,41 +162,15 @@ langchain-core. The function comes first:
 
 </Annotated>
 
-We don't write the JSON schema by hand this time. A chat model's `bind_tools` method attaches
-tools to it, and passes any extra settings along, such as the `strict` flag from the
-structured outputs topic. Here is the same question twice, once with a plain `bind_tools`
-and once with `strict=True`. The output is the tool as the first request carried it:
-
-```python file=snippets/foundations/langchain_core.py#tool_definitions
-```
-
-<CodeBlock language="json" title="Output">{ex.tool_definition}</CodeBlock>
-
-That is the first call's tool. It has the name, the description and the schema, and no
-`strict`. The structured outputs topic recommended always turning `strict` on, so the API
-holds the model's inputs to the schema. The second call's tool is the same with two more
-entries:
-
-<Annotated notes={[
-  {line: 1, text: 'No extra keys allowed.'},
-  {line: 2, text: 'Inputs held to the schema.'},
-]}>
-
-<CodeBlock language="text" title="Output">{ex.strict_adds}</CodeBlock>
-
-</Annotated>
-
-Now the round trip. `bind_tools` returns a new model with the tools attached, and asking
-it a question that needs one gives an `AIMessage` with its `tool_calls` filled in:
+A chat model's `bind_tools` method returns a new model with the tools attached. The library builds the JSON schema from the function,
+so we don't write it by hand. Ask this model a question that needs a tool, and you get an `AIMessage` with `tool_calls` filled in:
 
 ```python file=snippets/foundations/langchain_core.py#tool_request
 ```
 
 <CodeBlock language="text" title="Output">{ex.tool_request}</CodeBlock>
 
-Each tool call is already a dict. The `args` are a real dict, not a JSON string to
-`json.loads`, and the call has an `id`, the `call_id` of the earlier topic. The model has not
-run anything. We do, and send the result back:
+Each tool call is already a dict. Its `args` are a real dict, not a JSON string to parse. It also has an `id`, which is the `call_id` of the earlier topic. The model has not run anything. We do that, and then send the result back. A reply can hold several tool calls, so we loop over them:
 
 <Annotated notes={[
   {line: 3, text: <>Calling the tool with a tool call runs the function and returns a <code>ToolMessage</code> that already carries the call's id.</>},
@@ -225,17 +183,11 @@ run anything. We do, and send the result back:
 
 <CodeBlock language="text" title="Output">{ex.tool_result}</CodeBlock>
 
-The first line is the `ToolMessage` that calling the tool returned. Its `tool_call_id` is the
-id of the call it answers. LangChain's messages page says the two must match, and calling the
-tool filled it in for us. Compare with the earlier topic: no `json.loads`, and no copying
-an id by hand. The loop is there because a reply can hold several tool calls, as that topic
-noted.
+The first part is the `ToolMessage` that calling the tool returned. Its `tool_call_id` is the id of the call it answers. LangChain filled it in for us. The last line is the model's answer, written from that result. Compared with the earlier topic, there is no `json.loads` and no copying an id by hand.
 
 ## Structured output
 
-The same goes for a schema. The `Ticket` from the structured outputs topic, as before, is a
-Pydantic class. `with_structured_output` returns a new model that sends the schema with
-the request and hands back a `Ticket` in place of an `AIMessage`:
+The same goes for a schema. `Ticket` is the Pydantic class from the structured outputs topic. `with_structured_output` returns a new model. It sends the schema with the request and hands back a `Ticket` instead of an `AIMessage`:
 
 <Annotated notes={[
   {line: 10, text: <>A new model, not a changed one. <code>llm</code> still returns an <code>AIMessage</code>.</>},
@@ -248,45 +200,54 @@ the request and hands back a `Ticket` in place of an `AIMessage`:
 
 <CodeBlock language="text" title="Output">{ex.ticket}</CodeBlock>
 
-Did the schema change the request? Let's see what it said about the format:
+Did the schema change the request? Let's make the call again and look at what it sent:
 
 ```python file=snippets/foundations/langchain_core.py#schema_request
 ```
 
-<CodeBlock language="text" title="Output">{ex.schema_request}</CodeBlock>
+The request has a `text.format` field. Inside it is the schema the library built from our `Ticket` class:
 
-It is a `json_schema` format in strict mode, with all three fields required: the strict mode
-the structured outputs topic described. Strict mode has the same limit as before. The reply has
-the right shape, and checking what it means is still your code's job.
+<Annotated notes={[
+  {line: 5, text: 'Strict mode is on.'},
+  {line: 14, text: <>The four values <code>issue</code> may take.</>},
+  {line: 28, text: 'All three fields are required.'},
+  {line: 35, text: 'No extra keys allowed.'},
+]}>
+
+<CodeBlock language="json" title="Output">{ex.schema_request}</CodeBlock>
+
+</Annotated>
+
+The library turned the class into a `json_schema` format in strict mode. That is the strict mode the structured outputs topic described, and it has the same limit as before. The reply has the right shape. Checking what it means is still your code's job.
 
 <Note type="pitfall">
 
 A reply cut off by a token cap has no JSON to parse. Here `max_tokens=16` is this class's
-name for the `max_output_tokens` cap of the earlier topic. Without help,
-`with_structured_output` raises a `ValueError` about a missing `parsed` field, which doesn't
-say why. Pass `include_raw=True` and you get a dict with the `AIMessage` under `raw`, so you
-can read its `status`:
+name for the `max_output_tokens` cap of the earlier topic. By default, `with_structured_output` then raises a `ValueError` about a missing `parsed` field. That doesn't say why. Pass `include_raw=True` and you get a dict with the `AIMessage` under `raw`. Its
+`response_metadata` holds what the API reported besides the text, including the `status`:
 
 ```python file=snippets/foundations/langchain_core.py#cut_off
 ```
 
+<Annotated notes={[
+  {line: 1, text: 'The default call raises.'},
+  {line: 2, text: <>With <code>include_raw=True</code>, <code>parsed</code> is empty.</>},
+  {line: 3, text: 'The status the API reported.'},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.cut_off}</CodeBlock>
 
-`parsed` is `None` and the status is `incomplete`, the same two outcomes the structured
-outputs topic described. The cap here is deliberately tiny.
+</Annotated>
+
+The default call raises the `ValueError`, `parsed` is `None` and the status is `incomplete`. These are the same two outcomes the structured outputs topic described. The cap here is deliberately tiny.
 
 </Note>
 
 ## What the layer costs
 
-With a single call, the raw client is simpler: one package, and you see the request you
-wrote. The book pays for the layer because everything after this page, LangGraph included,
-speaks in messages. Arguments that arrive parsed and results that go back tied to their call, as
-you just saw, are a bonus.
+For a single call, the raw client is simpler. It is one package, and you see the request you wrote. The book pays for the layer because everything after this page, LangGraph included, speaks in messages. Parsed arguments and results tied to their calls, as you just saw, are a bonus.
 
-What it costs is a layer between your code and the request. On this page it showed up twice:
-the library added a setting we never wrote, and it left out `strict` until we asked for it. `langchain-openai` still uses OpenAI's client underneath; you just no longer write that
-code. So <Underline>when a call behaves oddly, look at the request the library sent before you
+The cost is a layer between your code and the request. It showed up twice on this page. The library added a setting we never wrote, and it left out `strict` until we asked for it. `langchain-openai` still uses OpenAI's client underneath. You just no longer write that code. So <Underline>when a call behaves oddly, look at the request the library sent before you
 debug anything else</Underline>.
 
 ## But wait…
@@ -297,8 +258,7 @@ debug anything else</Underline>.
 
 `init_chat_model("openai:...")` lives in the main `langchain` package and picks the chat
 model class from a string. That helps if the provider comes from configuration at run time.
-I import `ChatOpenAI` directly: your editor shows its arguments, and the book needs
-nothing else from `langchain`. If you want to switch providers by config, add it then.
+I import `ChatOpenAI` directly. Your editor shows its arguments, and the book needs nothing else from `langchain`. If you want to switch providers by config, add it then.
 
 </Q>
 
@@ -314,8 +274,7 @@ Setting `use_responses_api=True` keeps you on Responses, where that limit doesn'
 
 <Q ask="Can I call it from async code?">
 
-Yes. Every chat model has an async twin, `await llm.ainvoke(history)`, with the same
-arguments and the same result. A web handler built on `async def` should use it, so a slow
+Yes. Every chat model has an async twin, `await llm.ainvoke(history)`. It takes the same arguments and gives the same result. A web handler built on `async def` should use it, so a slow
 model call doesn't block the server.
 
 </Q>

@@ -32,8 +32,8 @@ def test_the_usage_call_prints_input_output_and_reasoning_tokens(capsys):
     client = SimpleNamespace(responses=SimpleNamespace(create=create))
     assert ask(client) is usage
     assert capsys.readouterr().out.splitlines() == [
-        "input:     31",
-        "output:    120",
-        "reasoning: 96",
+        "31",
+        "120",
+        "96",
     ]
     assert bodies[0]["store"] is False

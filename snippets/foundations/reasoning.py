@@ -40,7 +40,7 @@ def product_at_low(client):
         store=False,
     )
     print(reply.output_text)
-    print("reasoning tokens:", reply.usage.output_tokens_details.reasoning_tokens)
+    print(reply.usage.output_tokens_details.reasoning_tokens)
     # endregion effort_call
     return reply
 
@@ -54,8 +54,10 @@ def capped_call(client):
         max_output_tokens=60,
         store=False,
     )
-    print(reply.status, reply.incomplete_details.reason)
-    print(repr(reply.output_text), reply.usage.output_tokens)
+    print(reply.status)
+    print(reply.incomplete_details.reason)
+    print(reply.output_text)
+    print(reply.usage.output_tokens)
     # endregion capped
     return reply
 

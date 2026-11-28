@@ -13,7 +13,6 @@ from snippets.foundations.langchain_core import (
     make_model,
     replayed_history,
     schema_request,
-    tool_definitions,
     turn,
 )
 
@@ -110,15 +109,16 @@ def test_a_reply_goes_back_whole_with_its_reasoning_block():
     ]
 
 
-def test_tools_are_sent_without_strict_unless_asked():
-    plain, strict = requests_sent(lambda: tool_definitions(make_model()))
-    (plain_tool,) = plain["body"]["tools"]
-    (strict_tool,) = strict["body"]["tools"]
-    assert "strict" not in plain_tool
-    assert strict_tool["strict"] is True
-    assert strict_tool["parameters"]["additionalProperties"] is False
-    assert plain_tool["name"] == "get_order"
-    assert plain_tool["description"] == "Look up one order by its number."
+def test_bind_tools_passes_strict_on_to_the_request():
+    def send(llm):
+        llm.bind_tools([get_order], strict=True).invoke("Where is order 4471?")
+
+    (sent,) = requests_sent(lambda: send(make_model()))
+    (tool,) = sent["body"]["tools"]
+    assert tool["name"] == "get_order"
+    assert tool["description"] == "Look up one order by its number."
+    assert tool["strict"] is True
+    assert tool["parameters"]["additionalProperties"] is False
 
 
 def test_a_tool_call_runs_into_a_tool_message_tied_to_the_call_id():

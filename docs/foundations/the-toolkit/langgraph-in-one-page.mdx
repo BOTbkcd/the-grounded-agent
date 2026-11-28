@@ -16,16 +16,10 @@ A support assistant has two jobs: work out what a customer's email is about, and
 reply that fits. A refund request gets one reply, and everything else gets another.
 
 You could write that as two function calls and an `if`, and for something this small you
-should. It stops being enough when you want to look inside it. You might want to see what
-each step produced, stop after the first step and carry on later, or send the work back to
-an earlier step. A
-series of function calls keeps its data in local variables, and a library can't see, save or
-restart from a local variable.
+should. It stops being enough when you want to look inside it. You might want to see what each step produced, pause after the first step, or go back to an earlier step. A series of function calls keeps its data in local variables. A library can't see, save or restart from a local variable.
 
 *LangGraph* is a library that runs the steps as a *graph*. Each step is a function with a
-name, and the data the steps share lives in one record that the library holds. Because the
-library holds the record, it knows which step ran, in what order, and what the data looked
-like after each one. This is the support assistant as a graph, with one step that works
+name, and the data the steps share lives in one record that the library holds. Because the library holds the record, it knows which step ran and in what order. It also knows what the data looked like after each one. This is the support assistant as a graph, with one step that works
 out the kind of email and two that write a reply:
 
 <Figure
@@ -42,8 +36,7 @@ A graph has three parts:
 
 ## State
 
-The state for the assistant has three fields: the email that came in, the kind of email,
-and the reply. LangGraph takes the state as a class. The usual choice is a `TypedDict`, a
+The state for the assistant has three fields. They hold the email that came in, the kind of email, and the reply. LangGraph takes the state as a class. The usual choice is a `TypedDict`, a
 dict whose keys and value types are declared up front.
 
 ```python file=snippets/foundations/langgraph_basics.py#imports,state
@@ -85,11 +78,9 @@ question below shows how to get that picture.
 
 ## Building and running the graph
 
-Now we register the nodes, connect them with edges, and call `compile`, which checks the
-graph and returns a version we can run. `START` and `END`
+Now we register the nodes and connect them with edges. Then we call `compile`, which checks the graph and returns a version we can run. `START` and `END`
 are two built-in markers for where a run begins and where it finishes. Edges can leave
-`START` and arrive at `END` as if they were nodes. We put the building in a function that
-takes the classify node as a parameter, so that a later section can swap it.
+`START` and arrive at `END` as if they were nodes. We put the building in a function that takes the classify node as a parameter. That lets a later section swap it.
 
 <Annotated notes={[
   {line: 3, text: <><code>add_node</code> registers a function under a name. Edges refer to the name.</>},
@@ -104,8 +95,7 @@ takes the classify node as a parameter, so that a later section can swap it.
 </Annotated>
 
 We run it by calling `invoke` with the starting state. Only `email` is filled in. The call
-returns the final state. `pprint` prints a dict one key per line, in the order the keys were
-added:
+returns the final state, a dict:
 
 ```python file=snippets/foundations/langgraph_basics.py#run
 ```
@@ -140,8 +130,7 @@ ask for `stream_mode="updates"`, the mode that gives one item per node:
 <CodeBlock language="text" title="Output">{ex.stream}</CodeBlock>
 
 Each line names the node that ran and the keys it wrote. A series of function calls doesn't
-give you this. The library knows each step, so it can show it to you and, as the next topic
-covers (reducers, checkpointers and threads), save it.
+give you this. The library knows each step, so it can show it to you. The next topic (reducers, checkpointers and threads) shows how it saves them.
 
 ## When a rule isn't enough
 
@@ -158,16 +147,13 @@ words, and this email says the same thing in other ones. A model can read the em
 let's replace `classify` with one. The new node asks the model for the kind as a structured
 output, as in the [structured outputs topic](../how-llms-behave/structured-outputs.mdx). It
 uses the `with_structured_output` method from the
-[langchain-core topic](./langchain-core-messages-and-chat-models.mdx). `llm` is the chat
-model set up there, and `Triage` is a Pydantic class like `Ticket` in the structured outputs topic:
+[langchain-core topic](./langchain-core-messages-and-chat-models.mdx). `llm` is the chat model set up there. `Triage` is a Pydantic class like `Ticket` in the structured outputs topic:
 
 ```python file=snippets/foundations/langgraph_basics.py#model_imports,model,triage,classify_with_model
 ```
 
 Like the other nodes, it takes the state and returns `{"kind": ...}`. The call to
-`triage.invoke` returns a `Triage`, so `answer.kind` is the string. Because `build_graph`
-takes the classify node as a parameter, we build the same graph again with the new one and
-run the same email:
+`triage.invoke` returns a `Triage`, so `answer.kind` is the string. `build_graph` takes the classify node as a parameter, so we can build the same graph again with the new one. Then we run the same email:
 
 ```python file=snippets/foundations/langgraph_basics.py#swap
 ```
@@ -193,9 +179,7 @@ returns a fixed greeting, so we can watch what happens to the list:
 
 <CodeBlock language="text" title="Output">{ex.overwrite}</CodeBlock>
 
-Only the `ai` message is left. Here `message.type` is `human` for a `HumanMessage` and `ai`
-for an `AIMessage`. We started with a `human` message, the node returned a list with the
-greeting, and the returned list replaced the one in the state. The customer's message is
+Only the `AIMessage` is left. We started with a `HumanMessage`. The node returned a list with the greeting, and that list replaced the one in the state. The customer's message is
 gone.
 
 <Figure
@@ -211,7 +195,14 @@ changes:
 ```python file=snippets/foundations/langgraph_basics.py#messages_state
 ```
 
+<Annotated notes={[
+  {line: 2, text: 'The message we sent.'},
+  {line: 8, text: 'The reply the node added.'},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.messages_state}</CodeBlock>
+
+</Annotated>
 
 Both messages are there. The rule that does the adding is called a *reducer*, and the next
 topic opens it up. For now, all you need to know is that `MessagesState` adds.
@@ -228,11 +219,16 @@ visits. The second question only makes sense if the assistant remembers the firs
 ```python file=snippets/foundations/langgraph_basics.py#two_questions
 ```
 
+<Annotated notes={[
+  {line: 1, text: "Messages in the second run's state."},
+  {line: 2, text: "The model's answer to the second question."},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.two_questions}</CodeBlock>
 
-Both runs end with one `human` and one `ai` message, and the last line is the model's answer
-to the second question. The second run's state holds only its own question and the reply to
-it, so the model could answer only from that one message. Each `invoke` starts from the
+</Annotated>
+
+The second run's state holds two messages: its own question and the reply. Nothing from the first run is there. The model could answer only from that one message. Each `invoke` starts from the
 state you give it. When the run ends, nothing keeps that state. The list in the state is
 a conversation only while one run is going.
 

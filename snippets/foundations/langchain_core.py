@@ -22,6 +22,8 @@ from typing import Literal
 from pydantic import BaseModel
 # endregion schema_imports
 
+from grounded.display import print
+
 from grounded.config import load_env
 
 
@@ -58,8 +60,6 @@ def first_call(llm):
 
 def reply_shape(first):
     # region reply_shape
-    print(type(first).__name__)
-    print([block["type"] for block in first.content])
     print(first.text)
     print(first.usage_metadata)
     # endregion reply_shape
@@ -96,13 +96,6 @@ def get_order(order_id: str) -> dict:
     """Look up one order by its number."""
     return {"order_id": order_id, "status": "in transit", "expected_delivery": "Friday"}
 # endregion get_order
-
-
-def tool_definitions(llm):
-    # region tool_definitions
-    llm.bind_tools([get_order]).invoke("Where is order 4471?")
-    llm.bind_tools([get_order], strict=True).invoke("Where is order 4471?")
-    # endregion tool_definitions
 
 
 def tool_request(llm):
@@ -159,10 +152,11 @@ def cut_off():
     try:
         short.with_structured_output(Ticket).invoke(email)
     except ValueError as error:
-        print(str(error).splitlines()[0])
+        print(type(error))
 
     result = short.with_structured_output(Ticket, include_raw=True).invoke(email)
-    print(result["parsed"], result["raw"].response_metadata["status"])
+    print(result["parsed"])
+    print(result["raw"].response_metadata["status"])
     # endregion cut_off
     return result
 

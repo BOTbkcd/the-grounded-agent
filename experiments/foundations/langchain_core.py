@@ -11,6 +11,7 @@ Needs OPENAI_API_KEY. Makes about eight small calls.
 """
 
 import json
+import os
 from contextlib import redirect_stdout
 from datetime import date
 from importlib.metadata import version
@@ -28,11 +29,11 @@ from snippets.foundations.langchain_core import (
     read_ticket,
     reply_shape,
     schema_request,
-    tool_definitions,
     tool_request,
     tool_result,
 )
 
+os.environ.setdefault("COLUMNS", "100")  # rich wraps recorded output at this width
 OUT = ROOT / "experiments" / "results" / "foundations" / "langchain_core.json"
 
 
@@ -48,28 +49,16 @@ def as_request(sent: dict) -> str:
     return f"POST {sent['path']}\n{json.dumps(sent['body'], indent=2)}"
 
 
-def flat(value, prefix=""):
-    """Every nested key of a dict as 'a.b.c: value' lines, for comparing two requests."""
-    if isinstance(value, dict):
-        lines = []
-        for key, inner in value.items():
-            lines += flat(inner, f"{prefix}{key}.")
-        return lines
-    return [f"{prefix[:-1]}: {json.dumps(value)}"]
-
-
 def run() -> dict:
     llm = make_model()
     history, first = first_call(llm)
-    with_tools, messages, wants_tool = tool_request(llm)
+    request_output = StringIO()
+    with redirect_stdout(request_output):
+        with_tools, messages, wants_tool = tool_request(llm)
 
     (explicit,) = requests_sent(lambda: explicit_request(make_model(), history))
-    plain, strict = requests_sent(lambda: tool_definitions(make_model()))
     (schema,) = requests_sent(lambda: schema_request(make_model()))
 
-    plain_tool = plain["body"]["tools"][0]
-    strict_tool = strict["body"]["tools"][0]
-    added = [line for line in flat(strict_tool) if line not in flat(plain_tool)]
     ticket_format = schema["body"]["text"]["format"]
 
     return {
@@ -82,18 +71,10 @@ def run() -> dict:
         "explicit_request": as_request(explicit),
         "reply_shape": printed(reply_shape, first),
         "conversation": printed(lambda: conversation(llm)),
-        "tool_definition": json.dumps(plain_tool, indent=2),
-        "strict_adds": "\n".join(added),
-        "tool_request": str(wants_tool.tool_calls),
+        "tool_request": request_output.getvalue().rstrip("\n"),
         "tool_result": printed(tool_result, with_tools, messages, wants_tool),
         "ticket": printed(read_ticket, llm),
-        "schema_request": "\n".join(
-            [
-                f"type: {ticket_format['type']}",
-                f"strict: {json.dumps(ticket_format['strict'])}",
-                f"required: {json.dumps(ticket_format['schema']['required'])}",
-            ]
-        ),
+        "schema_request": json.dumps({"text": {"format": ticket_format}}, indent=2),
         "cut_off": printed(cut_off),
     }
 

@@ -64,9 +64,9 @@ Here is an email that has everything:
 ```python file=snippets/foundations/structured_outputs.py#late_order
 ```
 
-<CodeBlock language="json" title="Output">{ex.late_order}</CodeBlock>
+<CodeBlock language="text" title="Output">{ex.late_order}</CodeBlock>
 
-That JSON is only the printed representation. In your code, `ticket` is still a `Ticket`
+That is only how a `Ticket` prints. In your code, `ticket` is still a `Ticket`
 object, so you can use its fields directly: `ticket.order_id`, `ticket.issue`, and
 `ticket.refund_requested`.
 
@@ -132,8 +132,14 @@ The second request has to carry everything, because the API remembers nothing be
 calls, as the first topic showed. It holds the original message, the model's own call, and
 the function's result, tied to the call by its `call_id`:
 
+<Annotated notes={[
+  {line: 9, text: <>Each request includes the conversation so far: the original message, the model's tool call, and the function result paired with that call's <code>call_id</code>.</>},
+]}>
+
 ```python file=snippets/foundations/structured_outputs.py#tool_result
 ```
+
+</Annotated>
 
 <CodeBlock language="text" title="Output">{ex.tool_answer}</CodeBlock>
 

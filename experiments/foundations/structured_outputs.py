@@ -9,8 +9,11 @@ Needs OPENAI_API_KEY. Makes about eight small calls.
 """
 
 import json
+import os
+from contextlib import redirect_stdout
 from datetime import date
 from importlib.metadata import version
+from io import StringIO
 
 from openai import OpenAI
 
@@ -24,11 +27,14 @@ from snippets.foundations.structured_outputs import (
     tool_result,
 )
 
+os.environ.setdefault("COLUMNS", "100")  # rich wraps recorded output at this width
 OUT = ROOT / "experiments" / "results" / "foundations" / "structured_outputs.json"
 
 
 def run(client) -> dict:
-    _, late = late_order(client)
+    shown = StringIO()
+    with redirect_stdout(shown):
+        late_order(client)
     messages, reply, call = tool_call(client)
     final = tool_result(client, messages, reply, call)
     mine, someone_elses, invented = check_some_tickets(Ticket)
@@ -39,7 +45,7 @@ def run(client) -> dict:
             "pydantic": version("pydantic"),
             "model": model("chat").id,
         },
-        "late_order": late.model_dump_json(indent=2),
+        "late_order": shown.getvalue().rstrip("\n"),
         "checks": {"mine": mine, "someone_elses": someone_elses, "invented": invented},
         "tool_call": f"{call.name}\n{call.arguments}",
         "tool_answer": final.output_text,

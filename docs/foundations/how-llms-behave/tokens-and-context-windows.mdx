@@ -122,7 +122,15 @@ works through the problem in tokens you never see. Those tokens are billed as ou
 ```python file=snippets/foundations/tokens.py#client,usage
 ```
 
+<Annotated notes={[
+  {line: 1, text: 'Everything we sent'},
+  {line: 2, text: 'Reasoning & reply together'},
+  {line: 3, text: 'The part of the output you never see'},
+]}>
+
 <CodeBlock language="text" title="Output">{ex.printed}</CodeBlock>
+
+</Annotated>
 
 The reply you read is {ex.reply_tokens} tokens. The call also wrote {ex.reasoning_tokens} reasoning tokens you never see, and billed all {ex.output_tokens} as output.
 

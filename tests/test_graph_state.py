@@ -39,7 +39,8 @@ def test_the_book_model_is_built_for_the_responses_api_without_stored_state():
 
 def test_two_nodes_writing_one_plain_key_in_the_same_step_is_an_error(capsys):
     notes_conflict()
-    assert capsys.readouterr().out.strip() == (
+    out = " ".join(capsys.readouterr().out.split())
+    assert out.startswith(
         "At key 'notes': Can receive only one value per step. Use an Annotated key to handle multiple values."
     )
 
@@ -53,19 +54,18 @@ def test_a_reducer_joins_what_both_nodes_wrote(capsys):
 def test_add_messages_adds_new_ids_and_replaces_a_known_one(capsys):
     history = messages_alone()
     lines = capsys.readouterr().out.splitlines()
-    assert lines == [
-        "[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello!')]",
-        "[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello again!')]",
-    ]
+    assert lines == ["2 Hello!", "2 Hello again!"]
     assert [m.id for m in history] == ["1", "2"]
 
 
 def test_a_checkpoint_is_saved_before_and_after_every_step(capsys):
     show_history(make_intake_graph())
     rows = capsys.readouterr().out.splitlines()
-    assert [row.split(" ", 1)[0] for row in rows] == ["-1", "0", "1", "2"]
-    assert "('classify',)" in rows[1] and "('reply',)" in rows[2] and "()" in rows[3]
-    assert rows[0].endswith("{}") and "'reply': 'Sorry about that.'" in rows[3]
+    # rich puts the step, the next nodes and the state on their own lines
+    assert rows[0::3] == ["-1", "0", "1", "2"]
+    assert rows[1::3] == ["('__start__',)", "('classify',)", "('reply',)", "()"]
+    assert rows[2] == "{}"
+    assert "'reply': 'Sorry about that.'" in rows[11]
 
 
 def test_the_same_thread_carries_the_history_and_a_new_thread_starts_empty(capsys):

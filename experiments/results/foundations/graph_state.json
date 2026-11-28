@@ -1,5 +1,5 @@
 {
-  "run_date": "2026-11-21",
+  "run_date": "2026-11-27",
   "versions": {
     "langgraph": "1.2.21",
     "langgraph-checkpoint": "4.3.1",
@@ -7,9 +7,9 @@
     "langchain-openai": "1.7.4",
     "model": "gpt-6-luna"
   },
-  "conflict": "At key 'notes': Can receive only one value per step. Use an Annotated key to handle multiple values.",
+  "conflict": "At key 'notes': Can receive only one value per step. Use an Annotated key to handle multiple values.\nFor troubleshooting, visit: \nhttps://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE",
   "joined": "['mentions an order number', 'customer is upset']",
-  "messages_alone": "[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello!')]\n[('human', \"Hi, I'm Dana.\"), ('ai', 'Hello again!')]",
-  "history": "-1 ('__start__',) {}\n0 ('classify',) {'email': 'I want a refund.'}\n1 ('reply',) {'email': 'I want a refund.', 'kind': 'refund'}\n2 () {'email': 'I want a refund.', 'kind': 'refund', 'reply': 'Sorry about that.'}",
-  "two_threads": "Your order number is 4471.\n4 2"
+  "messages_alone": "2 Hello!\n2 Hello again!",
+  "history": "-1\n('__start__',)\n{}\n0\n('classify',)\n{'email': 'I want a refund.'}\n1\n('reply',)\n{'email': 'I want a refund.', 'kind': 'refund'}\n2\n()\n{'email': 'I want a refund.', 'kind': 'refund', 'reply': 'Sorry about that.'}",
+  "two_threads": "Your order number is **4471**.\n4 2"
 }

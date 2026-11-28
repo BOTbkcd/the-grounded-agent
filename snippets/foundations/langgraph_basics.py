@@ -24,6 +24,8 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import MessagesState
 # endregion message_imports
 
+from rich import print
+
 from grounded.config import load_env
 
 
@@ -75,12 +77,10 @@ graph = build_graph(classify)
 
 def run_graph(graph):
     # region run
-    from pprint import pprint
-
     refund = graph.invoke({"email": "Hi, my order 4471 arrived two weeks late. I want a refund."})
-    pprint(refund, sort_dicts=False)
+    print(refund)
     other = graph.invoke({"email": "Do you ship to Canada?"})
-    pprint(other, sort_dicts=False)
+    print(other)
     # endregion run
     return refund, other
 
@@ -157,7 +157,7 @@ def overwrite_demo():
     builder.add_edge(START, "greet")
     builder.add_edge("greet", END)
     result = builder.compile().invoke({"messages": [HumanMessage("Hi, I'm Dana.")]})
-    print([message.type for message in result["messages"]])
+    print(result["messages"])
     # endregion overwrite
     return result
 
@@ -169,7 +169,7 @@ def messages_state_demo():
     builder.add_edge(START, "greet")
     builder.add_edge("greet", END)
     result = builder.compile().invoke({"messages": [HumanMessage("Hi, I'm Dana.")]})
-    print([message.type for message in result["messages"]])
+    print(result["messages"])
     # endregion messages_state
     return result
 
@@ -190,13 +190,12 @@ def make_chat(llm):
 
 def two_questions(chat):
     # region two_questions
-    first = chat.invoke({"messages": [HumanMessage("Hi, my order number is 4471.")]})
+    chat.invoke({"messages": [HumanMessage("Hi, my order number is 4471.")]})
     second = chat.invoke({"messages": [HumanMessage("What is my order number?")]})
-    print([message.type for message in first["messages"]])
-    print([message.type for message in second["messages"]])
+    print(len(second["messages"]))
     print(second["messages"][-1].text)
     # endregion two_questions
-    return first, second
+    return second
 
 
 def main():

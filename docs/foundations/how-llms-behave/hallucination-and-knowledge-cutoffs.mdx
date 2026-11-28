@@ -37,7 +37,9 @@ it that this API is unknown to it.
 
 A reply might look like this:
 
-> The Brightwell Orders API's default rate limit is **100 requests per minute per API key**.
+```text title="Output"
+The Brightwell Orders API's default rate limit is 100 requests per minute per API key.
+```
 
 The page says 240. The reply is specific and has no hedge, and nothing in it tells you it
 is a guess. <Underline>A made-up answer reads exactly like a correct one.</Underline> That
@@ -62,7 +64,9 @@ same API:
 With this instruction, the first question might get a plain "I don't know." That is what
 we wanted. The second might not:
 
-> The Brightwell Orders API returns **HTTP 429 (Too Many Requests)** when a request is rate limited.
+```text title="Output"
+The Brightwell Orders API returns HTTP 429 (Too Many Requests) when a request is rate limited.
+```
 
 The page says 503. A model would be sure about 429 because that is what most APIs return.
 It is sure about the typical case, not about this API, and the instruction can't tell the
@@ -77,9 +81,14 @@ the top of the page next to each question:
 ```python file=snippets/foundations/hallucination.py#grounded
 ```
 
-<CodeBlock language="text" title="Output">{ex.grounded.limit}</CodeBlock>
+<Annotated notes={[
+  {line: 1, text: 'The rate limit.'},
+  {line: 2, text: 'The status code.'},
+]}>
 
-<CodeBlock language="text" title="Output">{ex.grounded.status}</CodeBlock>
+<CodeBlock language="text" title="Output">{[ex.grounded.limit, ex.grounded.status].join('\n')}</CodeBlock>
+
+</Annotated>
 
 Both match the page.
 

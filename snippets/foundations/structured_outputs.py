@@ -14,6 +14,8 @@ from openai import OpenAI
 from pydantic import BaseModel
 # endregion imports
 
+from grounded.display import print
+
 from grounded.config import load_env
 
 
@@ -44,7 +46,7 @@ def late_order(client):
     # region late_order
     email = "Hi, order 4471 arrived two weeks late. Can I get my money back?"
     ticket = read_ticket(client, email, Ticket)
-    print(ticket.model_dump_json(indent=2))
+    print(ticket)
     # endregion late_order
     return email, ticket
 
