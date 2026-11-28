@@ -222,69 +222,45 @@ The library turned the class into a `json_schema` format in strict mode. That is
 
 <Note type="pitfall">
 
-A reply cut off by a token cap has no JSON to parse. Here `max_tokens=16` is this class's
-name for the `max_output_tokens` cap of the earlier topic. By default, `with_structured_output` then raises a `ValueError` about a missing `parsed` field. That doesn't say why. Pass `include_raw=True` and you get a dict with the `AIMessage` under `raw`. Its
-`response_metadata` holds what the API reported besides the text, including the `status`:
+This example limits the model’s reply to 16 tokens, so it may stop before finishing the
+JSON for a `Ticket`. Without `include_raw=True`, calling `.invoke(email)` raises a
+`ValueError` if the reply can’t be parsed as a `Ticket`. With `include_raw=True`,
+`.invoke(email)` returns a dictionary instead: `parsed` holds the `Ticket` built from
+the reply, or `None` if parsing fails; `parsing_error` holds any parsing error, and
+`raw` holds the original response. The raw response’s metadata reports its status as
+`incomplete`:
 
 ```python file=snippets/foundations/langchain_core.py#cut_off
 ```
 
 <Annotated notes={[
-  {line: 1, text: 'The default call raises.'},
-  {line: 2, text: <>With <code>include_raw=True</code>, <code>parsed</code> is empty.</>},
-  {line: 3, text: 'The status the API reported.'},
+  {line: 1, text: 'The default call raises an error'},
+  {line: 2, text: <>With <code>include_raw=True</code>, <code>parsed</code> is empty</>},
 ]}>
 
 <CodeBlock language="text" title="Output">{ex.cut_off}</CodeBlock>
 
 </Annotated>
 
-The default call raises the `ValueError`, `parsed` is `None` and the status is `incomplete`. These are the same two outcomes the structured outputs topic described. The cap here is deliberately tiny.
-
 </Note>
 
-## What the layer costs
-
-For a single call, the raw client is simpler. It is one package, and you see the request you wrote. The book pays for the layer because everything after this page, LangGraph included, speaks in messages. Parsed arguments and results tied to their calls, as you just saw, are a bonus.
-
-The cost is a layer between your code and the request. It showed up twice on this page. The library added a setting we never wrote, and it left out `strict` until we asked for it. `langchain-openai` still uses OpenAI's client underneath. You just no longer write that code. So <Underline>when a call behaves oddly, look at the request the library sent before you
-debug anything else</Underline>.
 
 ## But wait…
 
 <Questions>
 
-<Q ask="Why not the langchain package and init_chat_model?">
+<Q ask="When is the LangChain layer worth adding?">
 
-`init_chat_model("openai:...")` lives in the main `langchain` package and picks the chat
-model class from a string. That helps if the provider comes from configuration at run time.
-I import `ChatOpenAI` directly. Your editor shows its arguments, and the book needs nothing else from `langchain`. If you want to switch providers by config, add it then.
-
-</Q>
-
-<Q ask="Does it matter which API the library calls?">
-
-Yes, more as you go. Both are supported, but OpenAI's
-[migration guide](https://developers.openai.com/api/docs/guides/migrate-to-responses)
-says reasoning models work better on Responses. It also says that from GPT-5.4 on, Chat
-Completions does not support tool calling with a reasoning effort other than `none`.
-Setting `use_responses_api=True` keeps you on Responses, where that limit doesn't apply.
+For one model call, the provider’s SDK is simpler. The layer helps when an app shares typed
+messages and tool results across calls, or uses LangGraph.
 
 </Q>
 
-<Q ask="Can I call it from async code?">
+<Q ask="How much code can I reuse if I change providers?">
 
-Yes. Every chat model has an async twin, `await llm.ainvoke(history)`. It takes the same arguments and gives the same result. A web handler built on `async def` should use it, so a slow
-model call doesn't block the server.
-
-</Q>
-
-<Q ask="Where do settings like reasoning effort go?">
-
-On the constructor, like the other arguments we passed. `ChatOpenAI(model="gpt-6-luna",
-use_responses_api=True, reasoning={"effort": "low"})` sends the same `reasoning` setting as
-the call in the [reasoning topic](../how-llms-behave/reasoning-effort.mdx). The request
-body then carries a `reasoning` field with the effort in it.
+The common message types and `invoke` call can often stay the same. Provider-specific
+settings and features may still need changes, so check the requests and outputs after
+switching.
 
 </Q>
 
