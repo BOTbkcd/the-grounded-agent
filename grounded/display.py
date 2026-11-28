@@ -11,5 +11,5 @@ from rich.pretty import pretty_repr
 
 
 def print(*objects, sep=" ", end="\n", **kwargs):
-    text = sep.join(o if isinstance(o, str) else pretty_repr(o, max_width=40) for o in objects)
+    text = sep.join(o if isinstance(o, str) else pretty_repr(o, max_width=40, indent_size=2) for o in objects)
     builtins.print(text, end=end, **kwargs)

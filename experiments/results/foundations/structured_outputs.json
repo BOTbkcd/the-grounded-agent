@@ -5,7 +5,7 @@
     "pydantic": "2.14.3",
     "model": "gpt-6-luna"
   },
-  "late_order": "Ticket(\n    order_id='4471',\n    issue='late',\n    refund_requested=True\n)",
+  "late_order": "Ticket(\n  order_id='4471',\n  issue='late',\n  refund_requested=True\n)",
   "checks": {
     "mine": null,
     "someone_elses": "That order belongs to someone else.",
