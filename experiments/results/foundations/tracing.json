@@ -1,0 +1,23 @@
+{
+  "run_date": "2026-11-28",
+  "versions": {
+    "langfuse": "5.2.0",
+    "langgraph": "1.2.21",
+    "langchain-core": "1.8.0",
+    "langchain-openai": "1.7.4",
+    "model": "gpt-6-luna"
+  },
+  "session_id": "dana",
+  "trace_ids": {
+    "first": "4f891f2b4d9efa8b43db2d184f60339d",
+    "second": "a3ada950b35b5d668549dc87a716f6bb"
+  },
+  "answer": "Your order number is **4471**.",
+  "first_outline": "LangGraph (chain)            3.78 s\n  assistant (chain)          3.77 s\n    ChatOpenAI (generation)  3.77 s  gpt-6-luna  16 in, 37 out  $0.0000346",
+  "second_outline": "LangGraph (chain)            1.18 s\n  assistant (chain)          1.18 s\n    ChatOpenAI (generation)  1.17 s  gpt-6-luna  94 in, 15 out  $0.0000239",
+  "first_input_tokens": 16,
+  "second_input_tokens": 94,
+  "second_input_shape": "user: text\nassistant: reasoning, text\nuser: text",
+  "failure": "OpenAIModelNotFoundError",
+  "failure_outline": "ChatOpenAI (generation)  0.46 s  gpt-6-lunna  0 in, 0 out  ERROR: Error code: 404 - The model `gpt-6-lunna` does not exist or you do not have access to it."
+}

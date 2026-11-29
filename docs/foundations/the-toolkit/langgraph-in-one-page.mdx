@@ -13,14 +13,18 @@ import ex from '@site/experiments/results/foundations/langgraph_basics.json';
 # LangGraph in one page
 
 A support assistant has two jobs: work out what a customer's email is about, and write a
-reply that fits. A refund request gets one reply, and everything else gets another.
+reply that fits. A refund request gets a refund-specific reply; every other email gets a general one.
+You could write that as two function calls and an `if` statement, and for something this small you
+should. 
 
-You could write that as two function calls and an `if`, and for something this small you
-should. It stops being enough when you want to look inside it. You might want to see what each step produced, pause after the first step, or go back to an earlier step. A series of function calls keeps its data in local variables. A library can't see, save or restart from a local variable.
+But what if you want to see what each step produced, pause after the first step, or go back to an earlier step. 
+With a plain sequence of function calls, each step's data stays in local variables. The library has no record of those values, so it can't show you what happened, save the run, or resume it later.
 
 *LangGraph* is a library that runs the steps as a *graph*. Each step is a function with a
-name, and the data the steps share lives in one record that the library holds. Because the library holds the record, it knows which step ran and in what order. It also knows what the data looked like after each one. This is the support assistant as a graph, with one step that works
-out the kind of email and two that write a reply:
+name, and the data the steps share lives in one record that the library holds. Because the library holds the record,
+it knows which step ran and in what order. It also knows what the data looked like after completion of each step. 
+
+This is the support assistant as a graph, with one step that classifies the type of email and two alternative paths for writing a reply:
 
 <Figure
   src="/img/foundations/langgraph-basics/triage-graph.svg"
@@ -30,20 +34,19 @@ out the kind of email and two that write a reply:
 
 A graph has three parts:
 
-- The *state* is the record that all the steps share.
-- A *node* is a function that does one step.
-- An *edge* says which node runs after another.
+- A *node* is a function that performs a single unit of work.
+- The *state* is the shared memory that is passed between nodes.
+- An *edge* defines the flow of execution, determining which node runs next.
 
 ## State
 
-The state for the assistant has three fields. They hold the email that came in, the kind of email, and the reply. LangGraph takes the state as a class. The usual choice is a `TypedDict`, a
+The state for the assistant needs three fields. They hold the email that came in, the kind of email, and the reply. LangGraph takes the state as a class. The usual choice is a `TypedDict`, a
 dict whose keys and value types are declared up front.
 
 ```python file=snippets/foundations/langgraph_basics.py#imports,state
 ```
 
-A run can start with only some of the keys, here just `email`. The graph fills in `kind` and
-`reply` as it goes.
+You only need to provide `email` to start a run. The graph will fill `kind` and `reply` along the way.
 
 ## Nodes
 
@@ -53,46 +56,62 @@ change. It returns only its changes, not the whole state:
 ```python file=snippets/foundations/langgraph_basics.py#nodes
 ```
 
-`classify` looks for the word "refund" and writes `kind`. It is a deliberately simple rule,
-and we will see where it fails. The two reply nodes each write `reply`. A node can read any
-field of the state. The keys it leaves out keep the values they had.
+`classify` checks whether the email contains “refund” and accordingly updates `kind` field. 
+It is a deliberately simple rule,and we will see where it fails. The two reply nodes each return a different `reply`. 
 
-For a key it does return, the new value *replaces* the old one. That is the default, and it
-holds even when the value is a list. It suits a single value such as a kind or a reply.
-Keep it in mind: it is what goes wrong with a list of messages, later on this page.
+A node can read any field in the state and return only the fields it changes; any fields it leaves out keep their current values.
+For a key it does return, the new value *replaces* the old one. 
 
 ## Edges
 
-An edge connects one node to the next. A *normal edge* always goes to the same node. A
-*conditional edge* chooses: it runs a function on the state, and the function returns the
-name of the next node.
+An edge connects one node to the next. A *normal edge* creates a fixed path to a single node,
+while a *conditional edge* inspects the state via a function to pick the next node dynamically.
 
 ```python file=snippets/foundations/langgraph_basics.py#route
 ```
 
-`add_conditional_edges` is given only the function, not a list of nodes it may lead to. The
-`Literal` annotation is how LangGraph learns that list. A `Literal` type names the exact
-strings a function can return, so LangGraph can read the node names from it. Without it the
-graph still runs, but the picture LangGraph can draw of it shows no branches. The last
-question below shows how to get that picture.
+`add_conditional_edges` adds paths from one node to a destination chosen at runtime. It calls
+a routing function with the current state and uses the node name the function returns as the
+destination. 
+
+Here, after `classify`, `route` reads `kind` and picks either `reply_refund` or
+`reply_other`. You don't pass a separate list of destinations: the `Literal` annotation tells
+LangGraph which node names `route` can return, so it can show both branches in the graph.
+<Aside>Without a return annotation, the graph still runs, but LangGraph's visualization assumes the conditional edge could lead to any node in the graph.</Aside>
 
 ## Building and running the graph
 
-Now we register the nodes and connect them with edges. Then we call `compile`, which checks the graph and returns a version we can run. `START` and `END`
-are two built-in markers for where a run begins and where it finishes. Edges can leave
-`START` and arrive at `END` as if they were nodes. We put the building in a function that takes the classify node as a parameter. That lets a later section swap it.
+So far we have a state class, three node functions and a routing function. None of them is a
+graph yet. To build one, we hand these parts to LangGraph in order. We create a *builder* for
+our state, add each node under a name, and add the edges between those names. Only then do we
+ask the builder to finish the graph so it can run.
 
 <Annotated notes={[
-  {line: 3, text: <><code>add_node</code> registers a function under a name. Edges refer to the name.</>},
-  {line: 6, text: <><code>add_edge</code> always goes from the first node to the second.</>},
-  {line: 7, text: <>After <code>classify</code>, call <code>route</code> and go to the node it names.</>},
-  {line: 10, text: <>One thing <code>compile</code> checks is that every edge points at a node that exists. We call the result <code>graph</code>.</>},
+  {line: 5, text: <><code>add_node</code> registers a function under a name. Edges refer to the name.</>},
+  {line: 8, text: <><code>add_edge</code> always goes from the first node to the second.</>},
 ]}>
 
 ```python file=snippets/foundations/langgraph_basics.py#build
 ```
 
 </Annotated>
+
+Let's go through it in the order it runs. `StateGraph(State)` creates the builder, an empty
+graph that knows the shape of our state. Nothing can run yet. We are only describing the graph.
+
+The three `add_node` calls come next. `classify_node` is a parameter, so the first call
+registers whichever function we pass in under the name `"classify"`. The last line of the
+block, `build_graph(classify)`, passes in our keyword rule.
+
+Then the edges. `START` and `END` are two built-in markers for where a run begins and where
+it finishes, and edges can leave `START` and arrive at `END` as if they were nodes. The first
+edge sends the run from `START` to `classify`. The conditional edge after `classify` is the
+one from the previous section: it calls `route` and goes to the node it names. The last two
+edges send each reply node to `END`.
+
+Last, `compile` checks the graph and returns a version we can run. It fails, for example, if
+an edge points at a node that doesn't exist. The builder itself can't run, so we keep the
+compiled result and call it `graph`.
 
 We run it by calling `invoke` with the starting state. Only `email` is filled in. The call
 returns the final state, a dict:
@@ -112,12 +131,12 @@ followed it.
 
 <StepFigure
   src="/img/foundations/langgraph-basics/state-changes"
-  alt="A state box with three fields named email, kind and reply, drawn dashed and empty. In step one, invoke fills the email field. In step two, the classify node reads the email and fills the kind field with refund. In step three, the reply_refund node fills the reply field."
-  caption="Each node reads the state and writes its own key. The state is the only thing the nodes share."
+  alt="Three state snapshots shown left to right: invoke starts with email; classify adds kind: refund; reply_refund adds a reply."
+  caption="The state carries forward between steps; each node writes the field it returns."
   steps={[
-    'invoke puts the email in the state. kind and reply are still empty.',
-    'classify reads the email and writes kind.',
-    'reply_refund writes reply, and the run ends.',
+    'Start with only the email in the state.',
+    'classify reads the email and writes kind: "refund".',
+    'reply_refund keeps the earlier fields, writes the reply, and ends the run.',
   ]}
 />
 

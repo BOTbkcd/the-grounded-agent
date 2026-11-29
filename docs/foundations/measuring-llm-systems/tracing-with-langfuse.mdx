@@ -1,0 +1,189 @@
+---
+title: "Tracing from the first call with Langfuse"
+sidebar_label: Tracing with Langfuse
+sidebar_position: 1
+description: How to see inside an LLM application while it runs. One callback sends every run of a LangGraph assistant to Langfuse, and a trace shows what each step received and returned, how long it took, how many tokens the model call used and what it cost. How to read one, group a conversation's traces, and spot a failed call.
+hide_table_of_contents: true
+last_update:
+  date: 2026-11-28
+---
+
+import ex from '@site/experiments/results/foundations/tracing.json';
+
+# Tracing from the first call
+
+In the topic on [reducers, checkpoints and threads](../the-toolkit/reducers-checkpoints-and-threads.mdx), the assistant remembered a customer's order number. We know why: the graph loaded the saved messages and sent all of them to the model. But we know it only because we read the code.
+
+Once the assistant is running for real customers, you can't read anything. You get the final reply. You don't see what was sent to the model, how long the call took, how many tokens it used or what it cost. When a reply is wrong, slow or expensive, you have nothing to look at.
+
+*Tracing* fixes that. A **trace** is the saved record of one run of your application: what each step received, what it returned, and how long it took.
+*Langfuse* is an open-source tool that stores traces and shows them in a web page. Every run in the rest of the book is traced using the cloud version of Langfuse.
+
+## What a trace holds
+
+Say a customer asks our assistant, "What is my order number?" Three things happen in your code, each inside the one before. The graph starts a run. The graph runs its one node, `assistant`. The node calls the model.
+
+A trace records all three as a tree. Each step is a row in the tree, and Langfuse calls a row an *observation*.<Aside>Other tools call the same thing a span. The word comes from OpenTelemetry, which Langfuse's SDK uses underneath.</Aside> A step that runs inside another step sits under it, like a function call inside a function. Every row records the step's input, its output and how long it took.
+
+Rows come in types, and two matter here. The model call is a *generation*, the type Langfuse uses for a call to a model. It records extra things: the model's name, the tokens used and the cost. Every other row is a *chain*, which is Langfuse's type for any step that isn't a model call.
+
+## Turning it on
+
+Langfuse gets its data from a *callback handler*. LangChain calls it a callback: a function the library runs when a step starts and when it ends. Langfuse ships a handler that records each call and sends it off. You hand the handler to the graph in the `config` argument, next to the `thread_id`. The graph itself doesn't change.
+
+Here `chat` is the assistant from the topic on reducers, checkpoints and threads, with its checkpointer. We ask it the same two questions on the same thread:
+
+<Annotated notes={[
+  {line: 5, text: <>The session name goes to every row of the trace. We use the thread's name.</>},
+  {line: 6, text: <>The handler reads the Langfuse keys from environment variables: <code>LANGFUSE_PUBLIC_KEY</code>, <code>LANGFUSE_SECRET_KEY</code> and <code>LANGFUSE_BASE_URL</code>.</>},
+  {line: 7, text: <>The handler goes in <code>callbacks</code>, beside the thread.</>},
+  {line: 11, text: <>Sends anything still waiting to be sent.</>},
+]}>
+
+```python file=snippets/foundations/tracing.py#imports,traced_turns
+```
+
+</Annotated>
+
+<CodeBlock language="text" title="Output">{ex.answer}</CodeBlock>
+
+The answer is the same as before, and the graph is untouched. What's new is the handler in `config` and the `with` block around the calls. Two lines need a closer look.
+
+`propagate_attributes` attaches a name to every trace made inside its `with` block. `session_id` is the name of a conversation, and `trace_name` labels each trace in the list. I use the `thread_id` as the session id. Then the conversation in the checkpointer and the conversation in Langfuse share one name. Langfuse's [documentation](https://langfuse.com/integrations/frameworks/langchain) creates the handler inside the block, so I do the same.
+
+`flush` waits until everything queued has been sent. The Langfuse SDK collects traces and sends them in the background, in batches. A server that keeps running sends them soon enough. A short script can end first and lose the last ones, so it ends with `flush`.
+
+## Reading a trace
+
+Open your Langfuse project and go to Tracing. Each of the two calls is a trace, named `support-chat`. Click the later one and then the `ChatOpenAI` row. This is what you see. There's a lot on the screen, so let's take it in three parts:
+
+<Figure
+  src="/img/foundations/tracing/langfuse-trace.png"
+  alt="A Langfuse trace page. On the left is a tree with LangGraph, assistant and ChatOpenAI rows, each with its time, and a cost on the ChatOpenAI row. On the right is the ChatOpenAI generation, with its model name and token count, and its input as four messages: a user message, an assistant message that begins with a collapsed Thinking (redacted) item, a second user message, and the assistant's reply."
+  caption="One run is one trace. The tree on the left has a row for the graph, the node and the model call. The model call also carries the model, tokens, cost and the messages it was sent."
+/>
+
+- The *header*, at the top, describes the whole trace: its id, how long the run took and how many tokens it used.
+- The *tree*, on the left, has one row per step, nested the way the last section described. `LangGraph` is the graph run, `assistant` is the node and `ChatOpenAI` is the model call. Each row shows how long its step took. The model call also shows its cost.
+- The *panel*, on the right, shows whichever row you click. `ChatOpenAI` is selected here, so the panel shows the model's name, its tokens and the messages it was sent. Ignore the `Thinking (redacted)` lines for now. We come back to them.
+
+That is what a trace gives you for any run: <Underline>every step, in order, with what it received, what it returned and how long it took.</Underline> Click a row to see its input and output, and compare the times to see where the run spent them.
+
+## The first trace as text
+
+Here is the first call's trace as text. I fetched it back through Langfuse's API with a [small helper](https://github.com/BOTbkcd/the-grounded-agent/blob/main/grounded/trace_outline.py) that prints one row per observation.
+
+<Annotated notes={[
+  {line: 1, text: "The whole graph run, and how long it took."},
+  {line: 2, text: "The assistant node, inside it."},
+  {line: 3, text: "The model call: its model, its tokens and its cost."},
+]}>
+
+<CodeBlock language="text" title="Output">{ex.first_outline}</CodeBlock>
+
+</Annotated>
+
+<Q pause ask="Which row accounts for the time?">
+
+The model call. The three rows show nearly the same time. Our graph has one node that does nothing but call the model, so the node and the graph add almost nothing to the model call. That will change as graphs grow. When one does, the rows tell you which step to look at first.
+
+</Q>
+
+The cost comes from Langfuse itself. It takes the token counts and multiplies them by the model's price in its own table, as its [documentation](https://langfuse.com/docs/model-usage-and-cost) describes. Your code never computes it.
+
+## The second question
+
+Now the trace of the second call, the one that asks for the order number:
+
+<Annotated notes={[
+  {line: 3, text: "More input tokens than the first call."},
+]}>
+
+<CodeBlock language="text" title="Output">{ex.second_outline}</CodeBlock>
+
+</Annotated>
+
+The first call sent {ex.first_input_tokens} input tokens. The second sent {ex.second_input_tokens}, for a question about as short as the first.
+
+<Q pause ask="Where do the extra input tokens come from?">
+
+From the history. The graph loaded the saved messages and sent them along with the new question, as the topic on reducers, checkpoints and threads showed. But the history may hold more than the messages you can read. In Langfuse you can open the generation's input and see exactly what was sent.
+
+</Q>
+
+Here is that input for the second call, reduced to the type of each item in it:
+
+<CodeBlock language="text" title="Output">{ex.second_input_shape}</CodeBlock>
+
+The reply to the first question has two items, not one. Beside its text there is an item of type `reasoning`. The model thinks before it answers, and that item is the thinking, as a long string of characters you can't read. The assistant sets `store=False`, so OpenAI keeps nothing between calls. For that case, the API returns the reasoning to you in encrypted form. OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) says to send those items back with the next request. `ChatOpenAI` keeps the item in the reply message, so the checkpointer saves it and the next call sends it again. It counts as input like any other item. I can't tell you how many of the tokens it accounts for. The trace tells you only that it was sent.
+
+The screenshot in the section on reading a trace shows that item as `Thinking (redacted)`, inside the first assistant message. Langfuse collapses it because there is nothing to read.
+
+None of this was in our code, and no log line would have told us. <Underline>A trace shows what was actually sent, which is not always what you think you sent.</Underline> The tokens topic covers [why input tokens add up](../how-llms-behave/tokens-and-context-windows.mdx) as a conversation grows. A trace is where you check that for your own application.
+
+## Both calls are one conversation
+
+In the Sessions view of Langfuse, the two traces sit together under the name `dana`:
+
+<Figure
+  src="/img/foundations/tracing/langfuse-session.png"
+  alt="A Langfuse session page named dana, with two traces listed on the left, both named support-chat. On the right is the whole conversation as chat bubbles: the customer gives an order number and asks for it back, and the assistant answers with it."
+  caption="One session shows the conversation across its traces, in order."
+/>
+
+Without `session_id`, they would be two unrelated rows in a long list, and finding a customer's conversation would mean opening traces one by one. With it, you open one session and read the conversation's traces in order.
+
+`propagate_attributes` takes a few more attributes. `user_id` says who the traces belong to, and `tags` is a list of labels you can filter by. I'd set the session id from the first day, so every trace is grouped from the start.
+
+## When a call fails
+
+Traces matter most when something breaks. Here is a model call with a typo in the model name, `gpt-6-lunna`. We call it directly with the same handler, with no graph, to show that the handler works on its own:
+
+```python file=snippets/foundations/tracing.py#failure_imports,failed_call
+```
+
+<CodeBlock language="text" title="Output">{ex.failure}</CodeBlock>
+
+Our code caught the error and printed its class. `OpenAIModelNotFoundError` is the version of the `NotFoundError` we caught that `langchain-openai` raises. Langfuse recorded the failure too:
+
+<Annotated notes={[
+  {line: 1, text: "A generation with no tokens, and an ERROR marker with the message."},
+]}>
+
+<CodeBlock language="text" title="Output">{ex.failure_outline}</CodeBlock>
+
+</Annotated>
+
+Langfuse records the row at level `ERROR` with the message, and the trace list can be filtered by level. In an application that catches its errors and replies politely, the trace may be the only place that shows the model call failed.
+
+I'd turn tracing on at the first model call of a new project, not when the first bug shows up. A trace can't be recorded after the run. And the topics that follow, which measure quality, start from the traces you already have.
+
+## But wait…
+
+<Questions>
+
+<Q ask="Does tracing slow my application down?">
+
+The SDK doesn't send each trace as the call finishes. It queues them and sends batches from a background thread, so your request doesn't wait on Langfuse. Only `flush` waits, which is why a server doesn't call it per request.
+
+</Q>
+
+<Q ask="Does Langfuse store my customers' messages?">
+
+Yes, in full. A trace holds the input and output of every row, so it holds whatever you sent to the model. Before tracing real traffic, decide what may leave your systems. The `Langfuse` client takes a `mask` function that rewrites inputs and outputs before they are sent, and Langfuse can be self-hosted. This is the same question as logging in any backend: don't send personal data you wouldn't put in a log.
+
+</Q>
+
+<Q ask="How do I keep my test runs out of production traces?">
+
+Set the `LANGFUSE_TRACING_ENVIRONMENT` variable, for example to `development`. Every trace carries the environment name, and the Langfuse UI filters on it. Set it in each deployment's environment, so no code needs to change.
+
+</Q>
+
+<Q ask="Can I trace my own functions, not only LangChain calls?">
+
+Yes. Put the `@observe` decorator from `langfuse` on a function, and each call becomes a row in the trace, under whichever row is running at the time. It is how I'd trace a database lookup or a parsing step. The handler covers model calls and graph steps. `@observe` covers the rest of your code.
+
+</Q>
+
+</Questions>

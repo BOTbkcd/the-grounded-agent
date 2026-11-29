@@ -10,7 +10,6 @@ the region or shown before it. Environment setup stays outside the regions, at t
 # region imports
 from typing import Literal, TypedDict
 
-from langgraph.graph import END, START, StateGraph
 # endregion imports
 
 # region model_imports
@@ -42,10 +41,8 @@ def classify(state: State):
     kind = "refund" if "refund" in state["email"].lower() else "other"
     return {"kind": kind}
 
-
 def reply_refund(state: State):
     return {"reply": "Sorry about that. We'll start your refund today."}
-
 
 def reply_other(state: State):
     return {"reply": "Thanks for writing. A person will reply soon."}
@@ -59,6 +56,8 @@ def route(state: State) -> Literal["reply_refund", "reply_other"]:
 
 
 # region build
+from langgraph.graph import END, START, StateGraph
+
 def build_graph(classify_node):
     builder = StateGraph(State)
     builder.add_node("classify", classify_node)
