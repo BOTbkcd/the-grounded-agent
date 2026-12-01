@@ -20,7 +20,7 @@ What happens to the state is decided by two things. A *reducer* decides how a no
 is merged into the state. A *checkpointer* saves the state while the graph runs. We will
 look at each, and at the end the assistant will remember the order number.
 
-Both work in *steps*. LangGraph runs a graph one step at a time. In each step, it runs the nodes that are ready. These are the nodes an edge has just led to. Then it applies their updates to the state. Our triage graph
+A reducer and a checkpointer both work in *steps*. LangGraph runs a graph one step at a time. In each step, it runs the nodes that are ready. These are the nodes an edge has just led to. Then it applies their updates to the state. Our triage graph
 from the last topic took two steps: `classify`, then a reply node.
 
 ## Merging an update into the state
@@ -29,69 +29,80 @@ In the last topic, a value a node returned replaced what the key held. That is f
 one node writes a key. But two nodes can run in the same step, and then both may write the
 same key.
 
-Say that two independent checks read the email before we reply. One notices an order
-number, and the other notices an upset tone. Each adds a note to the state. The checks here are stand-ins that always write their note,
-since the point is what happens to the writes.
+Say there are two independent checks that read the email before we reply. One notices an order
+number, and the other notices an upset tone. Each adds a note to a `notes` list in the state:
 
-```python file=snippets/foundations/graph_state.py#imports,checks
+```python file=snippets/foundations/graph_state.py#checks
 ```
+
+These checks are deliberately simple: each returns one note under notes. 
+That lets us focus on what happens when both update the same key in one step.
 
 Both checks should start as soon as the email arrives, so each gets an edge from `START`.
 Nodes that become ready together run in the same step, so these two do:
 
-```python file=snippets/foundations/graph_state.py#fan_out
+<Annotated notes={[
+  {line: 3, text: 'The state class is a parameter, so we can try two versions.'},
+]}>
+
+```python file=snippets/foundations/graph_state.py#imports_graph,fan_out
 ```
 
-`build_notes_graph` takes the state class as a parameter, so we can try two versions of it.
-First the version we know, with a plain list for the notes:
+</Annotated>
 
-```python file=snippets/foundations/graph_state.py#conflict
+<Figure
+  src="/img/foundations/graph-state/parallel-checks.svg"
+  alt="START branches to check_order_number and check_tone inside a group labeled same step. Both write to notes before leading to END."
+  caption="Both checks run in one step and write to `notes`."
+/>
+
+Let's run the graph with `notes` as a plain list:
+
+```python file=snippets/foundations/graph_state.py#imports_conflict,conflict
 ```
 
 <CodeBlock language="text" title="Output">{ex.conflict}</CodeBlock>
 
-The graph refuses to run. The code catches the error, `InvalidUpdateError`, and prints its first line. A plain key holds one value, and each write replaces it. Two writes in the
+The graph refuses to run. The code catches `InvalidUpdateError` and prints its message. A plain key holds one value, and each write replaces it. Two writes in the
 same step leave the graph no way to pick one. Keeping one would silently drop the other,
 so it raises an error and leaves the choice to you.
 
-The choice is a *reducer*. It is a function that takes the value a key held and an update, and returns the new value. Until now every key had the default reducer, which returns the
-update and drops the old value. That is why updates replaced values, and why two updates in
-one step conflict: the default can keep only one. To combine the two notes, we give the key
-a different reducer:
+The choice is a *reducer*. It is a function that takes the value a key held and an update, and returns the new value.
 
-```python file=snippets/foundations/graph_state.py#joined
+Until now every key had the default reducer, which returns the update and drops the old value. That's why updates replaced values. It's also why two updates in one step conflict, since the default can keep only one.
+
+To combine the two notes, we give the key a different reducer:
+
+```python file=snippets/foundations/graph_state.py#imports_joined,joined
 ```
 
 <CodeBlock language="text" title="Output">{ex.joined}</CodeBlock>
 
-`Annotated[list[str], add]` is plain Python for "a list of strings, with this extra
-information attached". LangGraph reads the extra information as the key's reducer. Here it is `operator.add`, which joins two lists. So the notes from both checks end up in the list. Any function of two arguments can be a reducer.
-
-<Figure
-  src="/img/foundations/graph-state/merge-updates.svg"
-  alt="Two rows. In each, two nodes named check_order_number and check_tone both write a list to the key notes in the same step. In the first row the key is a plain list, and the result box is red with an error saying one value per step. In the second row the key has the add reducer, and the result box shows both values added together."
-  caption="Two writes to one key in a single step need a reducer to decide how they combine."
-/>
+`Annotated[list[str], add]` is plain Python for a list of strings, with this key's reducer attached.
+<Aside>Python's `Annotated` lets a type carry extra information without changing the type itself. LangGraph reads that information as the reducer.</Aside>
+Here the reducer is `operator.add`, which joins two lists. The key starts as an empty list, so the notes from both checks end up in it. 
+Any function of two arguments can be a reducer: the current value stored in the state, and the updated returned value.
 
 The `MessagesState` from the last topic uses a reducer made for conversations, called
-`add_messages`. Here it is on its own, called by hand so we can see what it does. We set the
-ids ourselves so that the second call can reuse one. A message without an `id` gets one from the reducer as it is added.
+`add_messages`. Let's call it by hand to see what it does:
 
 ```python file=snippets/foundations/graph_state.py#message_imports,messages_alone
 ```
 
 <Annotated notes={[
-  {line: 1, text: 'Two messages after the first call. The last one says "Hello!"'},
-  {line: 2, text: 'Still two after the second call, and the last one changed.'},
+  {line: 2, text: 'Still two messages after the second call, and the last one changed.'},
 ]}>
 
 <CodeBlock language="text" title="Output">{ex.messages_alone}</CodeBlock>
 
 </Annotated>
 
-The first call added a new message. The second call sent a message with an `id` the list already had. The reducer replaced that message instead of adding another. That is how you edit a message the list already holds. So
-`add_messages` adds new messages and replaces known ones. It is more than appending, which
-is why a conversation has its own reducer.
+We set the ids ourselves, so the second call can reuse one. A message without an `id` gets one from the reducer as it is added.
+
+The first call added a new message. The second call sent a message with an `id` the list already had. 
+The reducer replaced that message instead of adding another. That is how you edit a message the list already holds. 
+So `add_messages` does more than just appending new messages, it can also replace known ones.
+
 
 ## Saving the state after each step
 
@@ -103,12 +114,13 @@ We turn it on by passing a checkpointer when we compile the graph. Here is a sma
 ```python file=snippets/foundations/graph_state.py#checkpoint_imports,intake_state,intake_nodes,intake_graph
 ```
 
-`InMemorySaver` keeps the checkpoints in your program's memory. A checkpointer files what it saves under a name. So every call passes one in a config, as the second argument. The name
-is `thread_id`. For now it is just the label for this run's checkpoints. The next section explains it. Then `get_state_history` lists the checkpoints, newest first. We reverse the list to read them in order:
+`InMemorySaver` keeps the checkpoints in your program's memory. The highlighted line passes it when we compile.
+
+Let's run the graph once and look at what the checkpointer saved:
 
 <Annotated notes={[
-  {line: 1, text: <>LangGraph looks for the name under the <code>"configurable"</code> key.</>},
-  {line: 4, text: <>Each snapshot has <code>.metadata</code>, <code>.next</code> and <code>.values</code>.</>},
+  {line: 1, text: <><code>thread_id</code> labels the checkpoints. LangGraph reads it from <code>"configurable"</code>.</>},
+  {line: 4, text: <><code>get_state_history</code> returns this thread's saved state snapshots. <br/> The snapshots come newest first, so the code reverses them to show checkpoints in execution order.</>},
 ]}>
 
 ```python file=snippets/foundations/graph_state.py#history
@@ -116,21 +128,14 @@ is `thread_id`. For now it is just the label for this run's checkpoints. The nex
 
 </Annotated>
 
-<Annotated notes={[
-  {line: 1, text: "The step number."},
-  {line: 2, text: "The node that runs next."},
-  {line: 3, text: "The state as it was saved."},
-]}>
-
 <CodeBlock language="text" title="Output">{ex.history}</CodeBlock>
 
-</Annotated>
+Each block is one checkpoint. The first, numbered `-1`, was saved before anything ran. 
+The state is empty and the start of the graph, `__start__`, is next. That is the `START` marker from the last topic. 
 
-Each group of three lines is one checkpoint: LangGraph's own step number for it, the node that runs next,
-and the state as it was saved. The first, numbered `-1`, was saved before anything ran. The state is empty and the start of the graph is next. In the second, numbered `0`, the input
-has been loaded into the state and `classify` is next. After `classify` runs, the state has
-a `kind`. After `reply`, it has a `reply`. Nothing is left to run, shown as `()`. So two
-node steps made four checkpoints: one after each node, plus the `-1` and `0` saved before
+In the second, numbered `0`, the input has been loaded into the state and `classify` is next. 
+After `classify` runs, the state has a `kind`. After `reply`, it has a `reply`, and nothing is left to run, shown as `()`. 
+So twonode steps made four checkpoints: one after each node, plus the `-1` and `0` saved before
 the first node runs.
 
 <Underline>A checkpoint is the whole state at one point, plus what runs next.</Underline>
@@ -138,19 +143,18 @@ It records every step, not only the last one.
 
 ## Threads: picking up where you left off
 
-Now the assistant from the last topic, with one change: the checkpointer.
+Now let's give the assistant from the last topic a checkpointer:
 
 ```python file=snippets/foundations/graph_state.py#chat_imports,model,chat
 ```
 
-`llm` is the chat model from the langchain-core topic. Last time, two calls were two
-unrelated runs. This time we give both the same `thread_id`. A *thread* is one chain of
-checkpoints, named by its `thread_id`. If the name already has checkpoints, the graph
-loads the last one as the starting state. Only then does it apply the new input. A call with a new name starts an empty chain.
+`llm` is the chat model from the langchain-core topic. The highlighted line is the only change from last time.
 
-Let's ask the two questions on one
-thread, and then start a second thread. `get_state` returns the latest checkpoint of a
-thread, so we can count its saved messages:
+Last time, two calls were two unrelated runs. A *thread* is one chain of
+checkpoints, named by its `thread_id`. If the name already has checkpoints, the graph
+loads the last one as the starting state. Only then does it apply the new input, using each key's reducer. A plain key is replaced, and `messages` is added to. A call with a new name starts an empty chain.
+
+Let's ask the two questions on one thread, and then start a second thread:
 
 ```python file=snippets/foundations/graph_state.py#two_threads
 ```
@@ -160,8 +164,8 @@ thread, so we can count its saved messages:
 The assistant answers with the order number from the first call, so the problem from the
 last topic is gone. The graph loaded
 the last checkpoint of the `dana` thread. The `add_messages` reducer added the new question
-to the saved list, and the node sent the model the whole conversation. The numbers on the
-last line count each thread's saved messages. `dana` has four, for two questions and two
+to the saved list, and the node sent the model the whole conversation. On the last
+line, `get_state` returns each thread's latest checkpoint, so we can count its saved messages. `dana` has four, for two questions and two
 replies. `sam` has two, and its thread knows nothing about the other.
 
 <Figure
@@ -176,10 +180,10 @@ In an application, a thread is usually one conversation. So use one `thread_id` 
 
 `InMemorySaver` lasts as long as your program does. Restart the server and every thread is
 gone. For checkpoints that survive a restart, LangGraph has savers that write to a
-database, in packages you install separately. There is one for SQLite, which suits local work. There is also one for Postgres, which LangGraph's
-[documentation](https://docs.langchain.com/oss/python/langgraph/checkpointers) recommends for
+database, in packages you install separately. The SQLite saver is `SqliteSaver`, from `langgraph-checkpoint-sqlite`. It suits local work. The Postgres saver is `PostgresSaver`, from `langgraph-checkpoint-postgres`. LangGraph's
+[documentation](https://docs.langchain.com/oss/python/langgraph/checkpointers) recommends it for
 production. You pass either to `compile(checkpointer=...)` in the same place. I'd use
-Postgres once more than one server process handles the conversations, because they can
+Postgres once more than one server handles the conversations, because they can
 all read the same threads.
 
 ## But wait…

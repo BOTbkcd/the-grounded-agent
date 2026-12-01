@@ -7,13 +7,20 @@ library, langgraph, langchain-core, langchain-openai and names defined inside th
 or shown before it. Environment setup stays outside the regions, at the bottom.
 """
 
-# region imports
-from operator import add
-from typing import Annotated, TypedDict
+# region imports_graph
+from langgraph.graph import END, START, StateGraph
+# endregion imports_graph
+
+# region imports_conflict
+from typing import TypedDict
 
 from langgraph.errors import InvalidUpdateError
-from langgraph.graph import END, START, StateGraph
-# endregion imports
+# endregion imports_conflict
+
+# region imports_joined
+from operator import add
+from typing import Annotated
+# endregion imports_joined
 
 # region message_imports
 from langchain_core.messages import AIMessage, HumanMessage
@@ -37,7 +44,6 @@ from grounded.config import load_env
 # region checks
 def check_order_number(state):
     return {"notes": ["mentions an order number"]}
-
 
 def check_tone(state):
     return {"notes": ["customer is upset"]}
@@ -132,8 +138,13 @@ def show_history(graph):
     # region history
     config = {"configurable": {"thread_id": "intake-1"}}
     graph.invoke({"email": "I want a refund."}, config)
+    
     for snapshot in reversed(list(graph.get_state_history(config))):
-        print(snapshot.metadata["step"], snapshot.next, snapshot.values)
+        print({
+            "step": snapshot.metadata["step"],
+            "next": snapshot.next,
+            "values": snapshot.values,
+        })
     # endregion history
     return config
 

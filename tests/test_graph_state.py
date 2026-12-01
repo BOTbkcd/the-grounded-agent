@@ -58,14 +58,16 @@ def test_add_messages_adds_new_ids_and_replaces_a_known_one(capsys):
     assert [m.id for m in history] == ["1", "2"]
 
 
-def test_a_checkpoint_is_saved_before_and_after_every_step(capsys):
+def test_a_checkpoint_is_saved_before_and_after_every_step(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "45")  # the width the recorded output uses
     show_history(make_intake_graph())
-    rows = capsys.readouterr().out.splitlines()
-    # rich puts the step, the next nodes and the state on their own lines
-    assert rows[0::3] == ["-1", "0", "1", "2"]
-    assert rows[1::3] == ["('__start__',)", "('classify',)", "('reply',)", "()"]
-    assert rows[2] == "{}"
-    assert "'reply': 'Sorry about that.'" in rows[11]
+    out = capsys.readouterr().out
+    assert out.count("'step'") == 4
+    steps = [int(line.split(":")[1].strip(" ,")) for line in out.splitlines() if "'step'" in line]
+    assert steps == [-1, 0, 1, 2]
+    nexts = [line.split(":", 1)[1].strip(" ,") for line in out.splitlines() if "'next'" in line]
+    assert nexts == ["('__start__',)", "('classify',)", "('reply',)", "()"]
+    assert "'reply': 'Sorry about that.'" in out
 
 
 def test_the_same_thread_carries_the_history_and_a_new_thread_starts_empty(capsys):

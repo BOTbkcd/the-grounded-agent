@@ -93,9 +93,13 @@
   }
 
   .notes {
-    position: relative;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--margin-note-width);
     margin: 0;
     padding-left: 0;
+    height: var(--notes-height, 0px);
   }
 
   .note {

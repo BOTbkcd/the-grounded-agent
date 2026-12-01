@@ -15,6 +15,8 @@ from datetime import date
 from importlib.metadata import version
 from io import StringIO
 
+from rich import get_console
+
 from grounded.config import ROOT, load_env
 from grounded.models import model
 from snippets.foundations.graph_state import (
@@ -40,6 +42,17 @@ def printed(fn, *args):
     return buffer.getvalue().rstrip("\n")
 
 
+def printed_at_width(width, fn, *args):
+    """Like `printed`, with rich wrapping at `width`, so each checkpoint nests the same way."""
+    console = get_console()
+    before = console.width
+    console.width = width
+    try:
+        return printed(fn, *args)
+    finally:
+        console.width = before
+
+
 def run() -> dict:
     llm = make_model()
     return {
@@ -54,7 +67,7 @@ def run() -> dict:
         "conflict": printed(notes_conflict),
         "joined": printed(notes_joined),
         "messages_alone": printed(messages_alone),
-        "history": printed(show_history, make_intake_graph()),
+        "history": printed_at_width(45, show_history, make_intake_graph()),
         "two_threads": printed(two_threads, make_chat(llm)),
     }
 

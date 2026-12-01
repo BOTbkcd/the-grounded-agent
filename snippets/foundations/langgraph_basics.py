@@ -20,8 +20,11 @@ from pydantic import BaseModel
 
 # region message_imports
 from langchain_core.messages import AIMessage
-from langgraph.graph import MessagesState
 # endregion message_imports
+
+# region messages_state_import
+from langgraph.graph import MessagesState
+# endregion messages_state_import
 
 from rich import print
 

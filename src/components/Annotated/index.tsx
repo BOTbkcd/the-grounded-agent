@@ -11,7 +11,7 @@ export type NoteSpec = {
   arrow?: 'straight' | 'up' | 'down';
 };
 
-type Layout = {lineY: number[]; noteTop: number[]};
+type Layout = {lineY: number[]; noteTop: number[]; notesHeight: number};
 
 const generator = rough.generator();
 const ARROW_W = 40;
@@ -67,16 +67,43 @@ export default function Annotated({notes, children}: {notes: NoteSpec[]; childre
       // Lines do not wrap, so a line's position is first line + (n - 1) line heights.
       const lineY = notes.map((n) => first.top - base + (Math.min(n.line, lines.length) - 0.5) * lineH);
 
-      // Nudge notes down so they never overlap, keeping the order of the lines.
+      // Pack notes near their target lines, keeping their order and avoiding overlap.
       const order = notes.map((_, i) => i).sort((a, b) => lineY[a] - lineY[b]);
-      const noteTop = new Array<number>(notes.length).fill(0);
-      let floor = -Infinity;
-      for (const i of order) {
-        const wanted = lineY[i] - NOTE_LINE;
-        noteTop[i] = Math.max(wanted, floor);
-        floor = noteTop[i] + (noteRefs.current[i]?.offsetHeight ?? 0) + 6;
+      const noteHeights = notes.map((_, i) => noteRefs.current[i]?.offsetHeight ?? 0);
+      const blocks: {end: number; sum: number; count: number}[] = [];
+      let gapBefore = 0;
+      for (let position = 0; position < order.length; position++) {
+        const i = order[position];
+        blocks.push({
+          end: position,
+          sum: lineY[i] - NOTE_LINE - gapBefore,
+          count: 1,
+        });
+        while (blocks.length > 1) {
+          const previous = blocks[blocks.length - 2];
+          const current = blocks[blocks.length - 1];
+          if (previous.sum / previous.count <= current.sum / current.count) break;
+          blocks.splice(blocks.length - 2, 2, {
+            end: current.end,
+            sum: previous.sum + current.sum,
+            count: previous.count + current.count,
+          });
+        }
+        gapBefore += noteHeights[i] + 6;
       }
-      setLayout({lineY, noteTop});
+
+      const noteTop = new Array<number>(notes.length).fill(0);
+      gapBefore = 0;
+      let blockIndex = 0;
+      for (let position = 0; position < order.length; position++) {
+        while (position > blocks[blockIndex].end) blockIndex++;
+        const i = order[position];
+        const packedTop = blocks[blockIndex].sum / blocks[blockIndex].count;
+        noteTop[i] = Math.max(0, packedTop) + gapBefore;
+        gapBefore += noteHeights[i] + 6;
+      }
+      const notesHeight = Math.max(0, ...noteTop.map((top, i) => top + noteHeights[i]));
+      setLayout({lineY, noteTop, notesHeight});
     };
 
     measure();
@@ -137,7 +164,9 @@ export default function Annotated({notes, children}: {notes: NoteSpec[]; childre
     <div ref={rootRef} className={styles.annotated}>
       <div className={styles.code}>{children}</div>
 
-      <ol className={styles.notes}>
+      <ol
+        className={styles.notes}
+        style={layout ? ({['--notes-height' as string]: `${layout.notesHeight}px`} as React.CSSProperties) : undefined}>
         {notes.map((n, i) => (
           <li
             key={i}

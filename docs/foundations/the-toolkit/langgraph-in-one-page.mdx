@@ -15,14 +15,15 @@ import ex from '@site/experiments/results/foundations/langgraph_basics.json';
 A support assistant has two jobs: work out what a customer's email is about, and write a
 reply that fits. A refund request gets a refund-specific reply; every other email gets a general one.
 You could write that as two function calls and an `if` statement, and for something this small you
-should. 
+should.
 
-But what if you want to see what each step produced, pause after the first step, or go back to an earlier step. 
-With a plain sequence of function calls, each step's data stays in local variables. The library has no record of those values, so it can't show you what happened, save the run, or resume it later.
+Plain function calls get awkward when you want to see what each step produced, pause after the first step, or go back to an earlier one.
+Each step's data lives in local variables that nothing else can see. Plain Python keeps no record of them. So it can't show you what happened, save the run, or resume it later.
 
 *LangGraph* is a library that runs the steps as a *graph*. Each step is a function with a
-name, and the data the steps share lives in one record that the library holds. Because the library holds the record,
-it knows which step ran and in what order. It also knows what the data looked like after completion of each step. 
+name. The data the steps share lives in one record that the library holds while the run goes on. Because the library holds the record,
+it knows which step ran and in what order. It also knows what the data looked like after each step.
+This page shows how to see those steps. Saving them, and pausing and resuming a run, come in later topics.
 
 This is the support assistant as a graph, with one step that classifies the type of email and two alternative paths for writing a reply:
 
@@ -56,39 +57,39 @@ change. It returns only its changes, not the whole state:
 ```python file=snippets/foundations/langgraph_basics.py#nodes
 ```
 
-`classify` checks whether the email contains “refund” and accordingly updates `kind` field. 
-It is a deliberately simple rule,and we will see where it fails. The two reply nodes each return a different `reply`. 
+`classify` checks whether the email contains "refund" and updates `kind` accordingly.
+It is a deliberately simple rule, and we will see where it fails. The two reply nodes each return a different `reply`.
 
-A node can read any field in the state and return only the fields it changes; any fields it leaves out keep their current values.
-For a key it does return, the new value *replaces* the old one. 
+A node can read any field in the state. Fields it leaves out of the returned dict keep their current values.
+For a key it does return, the new value by default *replaces* the old one. The *Messages as state* section shows a case where it doesn't.
 
 ## Edges
 
-An edge connects one node to the next. A *normal edge* creates a fixed path to a single node,
-while a *conditional edge* inspects the state via a function to pick the next node dynamically.
+An edge connects one node to the next. A *normal edge* is one fixed path: after this node, run
+that one. A *conditional edge* starts from one node and leads to several possible nodes. A
+function reads the state and picks which of them runs next.
 
 ```python file=snippets/foundations/langgraph_basics.py#route
 ```
 
-`add_conditional_edges` adds paths from one node to a destination chosen at runtime. It calls
-a routing function with the current state and uses the node name the function returns as the
-destination. 
+`route` is a *routing function*. A node returns a dict of changes to the state. `route` returns the
+name of the node that should run next. It reads `kind`, as `classify` wrote it, and picks either
+`reply_refund` or `reply_other`. The return annotation lists those two names. The next section shows what it is for.
 
-Here, after `classify`, `route` reads `kind` and picks either `reply_refund` or
-`reply_other`. You don't pass a separate list of destinations: the `Literal` annotation tells
-LangGraph which node names `route` can return, so it can show both branches in the graph.
-<Aside>Without a return annotation, the graph still runs, but LangGraph's visualization assumes the conditional edge could lead to any node in the graph.</Aside>
+We attach `route` to the `classify` node when we build the graph. It runs right after `classify`
+finishes.
 
 ## Building and running the graph
 
 So far we have a state class, three node functions and a routing function. None of them is a
-graph yet. To build one, we hand these parts to LangGraph in order. We create a *builder* for
-our state, add each node under a name, and add the edges between those names. Only then do we
-ask the builder to finish the graph so it can run.
+graph yet. To build one, we hand these parts to LangGraph in order. We start from an empty
+graph for our state, add each node under a name, and add the edges between those names:
 
 <Annotated notes={[
-  {line: 5, text: <><code>add_node</code> registers a function under a name. Edges refer to the name.</>},
-  {line: 8, text: <><code>add_edge</code> always goes from the first node to the second.</>},
+  {line: 3, text: <>Classify is a parameter so we can swap it in a later section.</>},
+  {line: 5, text: <>Registers a function under a name. Edges use the name.</>},
+  {line: 9, text: <>Conditional edge in b/w lets route choose the reply node.</>},
+  {line: 12, text: <><code>compile</code> validates the graph and converts it into a runnable workflow.</>},
 ]}>
 
 ```python file=snippets/foundations/langgraph_basics.py#build
@@ -96,38 +97,30 @@ ask the builder to finish the graph so it can run.
 
 </Annotated>
 
-Let's go through it in the order it runs. `StateGraph(State)` creates the builder, an empty
-graph that knows the shape of our state. Nothing can run yet. We are only describing the graph.
+Let's go through it from the top. `StateGraph(State)` creates the *builder*, an empty graph that
+knows the shape of our state.
 
-The three `add_node` calls come next. `classify_node` is a parameter, so the first call
-registers whichever function we pass in under the name `"classify"`. The last line of the
-block, `build_graph(classify)`, passes in our keyword rule.
+Then the edges. `START` and `END` are two built-in markers for where a run begins and where it
+finishes. Edges can leave `START` and arrive at `END` as if they were nodes. The first edge sends
+the run from `START` to `classify`, and the last two send each reply node to `END`.
 
-Then the edges. `START` and `END` are two built-in markers for where a run begins and where
-it finishes, and edges can leave `START` and arrive at `END` as if they were nodes. The first
-edge sends the run from `START` to `classify`. The conditional edge after `classify` is the
-one from the previous section: it calls `route` and goes to the node it names. The last two
-edges send each reply node to `END`.
-
-Last, `compile` checks the graph and returns a version we can run. It fails, for example, if
-an edge points at a node that doesn't exist. The builder itself can't run, so we keep the
-compiled result and call it `graph`.
-
-We run it by calling `invoke` with the starting state. Only `email` is filled in. The call
-returns the final state, a dict:
+We run it with `invoke`, as we did with chat models. It runs the graph to completion and returns its
+final state as a dict. We'll run two emails through it, one that asks for a refund and one that
+doesn't:
 
 ```python file=snippets/foundations/langgraph_basics.py#run
 ```
 
 <CodeBlock language="text" title="Output">{ex.run}</CodeBlock>
 
-Each result has all three keys filled in. The refund email went through `reply_refund` and
-the other through `reply_other`: `classify` wrote the right kind and the conditional edge
+Each result has all three keys filled in, though we only gave it `email`. Each reply fits its email.
+The refund email got the refund reply, so `classify` wrote the right kind and the conditional edge
 followed it.
 
 ## Watching it run
 
-`invoke` gives you only the end result. Here is what happened to the state along the way:
+This result shows the state after the graph finishes. To see how it changes along the way,
+follow each node's update:
 
 <StepFigure
   src="/img/foundations/langgraph-basics/state-changes"
@@ -140,78 +133,91 @@ followed it.
   ]}
 />
 
-`stream` runs the graph the same way but hands you each node's changes as they happen. We
-ask for `stream_mode="updates"`, the mode that gives one item per node:
+`graph.stream(...)` lets us see updates as the graph runs, rather than waiting for its final
+state. With `stream_mode="updates"`, each yielded item contains a node's state changes:
 
 ```python file=snippets/foundations/langgraph_basics.py#stream
 ```
 
 <CodeBlock language="text" title="Output">{ex.stream}</CodeBlock>
 
-Each line names the node that ran and the keys it wrote. A series of function calls doesn't
-give you this. The library knows each step, so it can show it to you. The next topic (reducers, checkpointers and threads) shows how it saves them.
+Each line names the node that ran and the keys it updated. LangGraph tracks the run node by
+node, so `stream` can show each update as it happens. The next topic (reducers, checkpointers
+and threads) shows how to save the state between runs.
 
 ## When a rule isn't enough
 
-The keyword rule in `classify` has a weakness. Here is a customer who wants a refund and
-never uses the word:
+Let's see where the keyword rule breaks: a customer wants a refund but doesn't use the word:
 
 ```python file=snippets/foundations/langgraph_basics.py#keyword_miss
 ```
 
 <CodeBlock language="text" title="Output">{ex.keyword_miss}</CodeBlock>
 
-The rule filed it as `other`, so this customer would get the general reply. The rule matches
-words, and this email says the same thing in other ones. A model can read the email, so
-let's replace `classify` with one. The new node asks the model for the kind as a structured
-output, as in the [structured outputs topic](../how-llms-behave/structured-outputs.mdx). It
-uses the `with_structured_output` method from the
-[langchain-core topic](./langchain-core-messages-and-chat-models.mdx). `llm` is the chat model set up there. `Triage` is a Pydantic class like `Ticket` in the structured outputs topic:
+The rule classifies the email as `other`, so the customer would get the general reply. It misses
+the request because it only checks for "refund."
 
+We can replace `classify` with a node that asks a model for the email's kind and returns it as [structured output](../how-llms-behave/structured-outputs.mdx):
+
+<Annotated notes={[
+  {line: 5, text: <>The chat model used to classify the email.</>},
+  {line: 8, text: <>The model's <code>kind</code> must be <code>"refund"</code> or <code>"other"</code>.</>},
+]}>
 ```python file=snippets/foundations/langgraph_basics.py#model_imports,model,triage,classify_with_model
 ```
+</Annotated>
 
-Like the other nodes, it takes the state and returns `{"kind": ...}`. The call to
-`triage.invoke` returns a `Triage`, so `answer.kind` is the string. `build_graph` takes the classify node as a parameter, so we can build the same graph again with the new one. Then we run the same email:
+Like the other nodes, it takes the state and returns `{"kind": ...}`.
+We build the graph again, passing this node to `build_graph` in place of `classify`, and try the same email:
 
 ```python file=snippets/foundations/langgraph_basics.py#swap
 ```
 
 <CodeBlock language="text" title="Output">{ex.swap}</CodeBlock>
 
-The same email went from `other` to `refund`, and only one node changed. The state, the
-edges and the two reply nodes are the same: <Underline>a step can be replaced without
-touching its neighbors.</Underline>
+The same email went from `other` to `refund`, and only one node changed. The edges and the reply nodes are untouched. That works because nodes never call each other.
+<Underline>They only agree on which state keys they read and write.</Underline>
+Any node that writes `kind` can stand in for `classify`.<Aside>A node never says what runs after it. It returns its changes and stops. LangGraph's engine reads the edges to decide which node runs next.</Aside>
+
 
 ## Messages as state
 
-A chat assistant's state is a conversation, which is a list of messages. Let's make that the
-state and see what the replace default from the Nodes section does to it. The state has one
-key, a list. The node is a stand-in for a real assistant. It ignores the conversation and
-returns a fixed greeting, so we can watch what happens to the list:
+A chat assistant's state is a conversation, which is a list of messages. A message has a role,
+such as human or AI, and some text, as in the
+[langchain-core topic](./langchain-core-messages-and-chat-models.mdx). Let's keep that list as
+the state and see what happens to it when a node returns a new list. We'll use a graph with a
+single node:
 
 ```python file=snippets/foundations/langgraph_basics.py#message_imports,list_state,greet
 ```
+
+Now we build a graph around that state and run it with one human message:
 
 ```python file=snippets/foundations/langgraph_basics.py#overwrite
 ```
 
 <CodeBlock language="text" title="Output">{ex.overwrite}</CodeBlock>
 
-Only the `AIMessage` is left. We started with a `HumanMessage`. The node returned a list with the greeting, and that list replaced the one in the state. The customer's message is
-gone.
+Only the `AIMessage` is left. We started with a `HumanMessage`, so the customer's message is gone.
+
+`greet` is a stand-in for a real assistant: it ignores the conversation and returns a fixed greeting.
+The state has one key, a list. As in the Nodes section, a returned key replaces the old value by
+default, so the greeting's list replaced the old state.
+
+Each node could preserve the conversation by returning the earlier messages along with its new
+one. But then every node would have to carry the full message list forward. `MessagesState` handles
+this for us: its `messages` key adds returned messages to the existing list.
 
 <Figure
   src="/img/foundations/langgraph-basics/overwrite-vs-append.svg"
-  alt="Two rows. In the first, a plain list key starts with a human message, the greet node returns an ai message, and the state ends with only the ai message, drawn in red with the note that the human message is gone. In the second, a MessagesState starts with the same human message and ends with both messages."
-  caption="A plain list is replaced by what a node returns. MessagesState adds to it."
+  alt="Two rows. Each starts with a human message card, passes it through the greet function, and ends with a stack of message cards. In the ListState row the human card is drawn dashed in red as dropped and only the ai card remains. In the MessagesState row the human card and the ai card both stay."
+  caption="A plain list replaces the old messages; MessagesState keeps both."
+  imageStyle={{ width: '90%', marginInline: 'auto' }}
 />
 
-LangGraph has a ready-made state for this, `MessagesState`. It has a `messages` key that
-adds what a node returns to the list instead of replacing it. We swap it in and nothing else
-changes:
+Here is our earlier graph with `MessagesState` in place of `ListState`:
 
-```python file=snippets/foundations/langgraph_basics.py#messages_state
+```python {3} file=snippets/foundations/langgraph_basics.py#messages_state_import,messages_state
 ```
 
 <Annotated notes={[
@@ -224,10 +230,10 @@ changes:
 </Annotated>
 
 Both messages are there. The rule that does the adding is called a *reducer*, and the next
-topic opens it up. For now, all you need to know is that `MessagesState` adds.
+topic discusses this further. For now, all you need to know is that `MessagesState` appends to the `messages` list instead of replacing it.
 
 With that state, a node that calls the model is short. It sends the conversation so far
-and returns the reply, which gets added:
+and returns the reply in a list, as `greet` did. The list gets added:
 
 ```python file=snippets/foundations/langgraph_basics.py#assistant
 ```
@@ -239,7 +245,6 @@ visits. The second question only makes sense if the assistant remembers the firs
 ```
 
 <Annotated notes={[
-  {line: 1, text: "Messages in the second run's state."},
   {line: 2, text: "The model's answer to the second question."},
 ]}>
 
@@ -247,12 +252,15 @@ visits. The second question only makes sense if the assistant remembers the firs
 
 </Annotated>
 
-The second run's state holds two messages: its own question and the reply. Nothing from the first run is there. The model could answer only from that one message. Each `invoke` starts from the
-state you give it. When the run ends, nothing keeps that state. The list in the state is
+After the second run, the state holds two messages: its own question and the reply. 
+Nothing from the first run is there, so the model had only that one question to answer from. <Underline>Each `invoke` starts from the
+state you give it. When the run ends, the library drops that state.</Underline> The list in the state is
 a conversation only while one run is going.
 
-To carry a conversation from one call to the next, the graph has to save its state after
-each step. The next call then loads it. That is what the next topic is about.
+You could carry it over yourself. `invoke` returns the final state, so you could store its `messages` and pass them
+into the next call. Then your code does the saving, the loading and the bookkeeping for every customer. The
+alternative is to have the graph save its state after each step and load it on the next call.
+That also lets a run resume from its last saved step. The next topic covers that saving.
 
 ## But wait…
 
@@ -261,29 +269,18 @@ each step. The next call then loads it. That is what the next topic is about.
 <Q ask="Do I need LangGraph for a simple chain of calls?">
 
 No. If your assistant is a straight line of two or three calls, plain functions are easier
-to read and to test. I'd reach for a graph when you need one of these:
-
-- a branch that depends on the data
-- a loop
-- saved state
-- a pause for a person to approve a step
+to read and to test. Reach for a graph when you need one of these:
+- A branch that depends on the data
+- A loop
+- Saved state
+- A pause for a person to approve a step
 
 The rest of this book needs them.
 
 </Q>
 
-<Q ask="Why a TypedDict and not a Pydantic class?">
 
-LangGraph accepts a `TypedDict`, a dataclass or a Pydantic model as the state. The
-difference you can see is validation. A Pydantic state checks values as they enter, so an
-input like `{"kind": "banana"}` against a `Literal["refund", "other"]` field raises a
-`ValidationError`. A `TypedDict` is only a hint for your editor and its checker, and accepts
-the value. I start with a `TypedDict` and move to Pydantic when the input comes from
-somewhere I don't control.
-
-</Q>
-
-<Q ask="Can I get a picture of my own graph?">
+<Q ask="Can I get a visual representation of my own graph?">
 
 Yes. `graph.get_graph().draw_mermaid()` returns the graph as Mermaid text, a plain-text
 format for diagrams that many tools and viewers draw. It is the quickest way to check that
