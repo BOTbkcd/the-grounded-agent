@@ -531,3 +531,7 @@ blockquote {
   font-size: 0.95rem;
   color: var(--fd-muted-foreground);
 }
+
+em {
+  font-weight: 600;
+}

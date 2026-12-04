@@ -130,14 +130,11 @@ Let's run the graph once and look at what the checkpointer saved:
 
 <CodeBlock language="text" title="Output">{ex.history}</CodeBlock>
 
-Each block is one checkpoint. The first, numbered `-1`, was saved before anything ran. 
-The state is empty and the start of the graph, `__start__`, is next. That is the `START` marker from the last topic. 
+Each block is one checkpoint. Checkpoint `-1` was saved before any node ran: the state is empty, and the graph's `START` marker (`__start__`) is next.
 
-In the second, numbered `0`, the input has been loaded into the state and `classify` is next. 
-After `classify` runs, the state has a `kind`. After `reply`, it has a `reply`, and nothing is left to run, shown as `()`. 
-So twonode steps made four checkpoints: one after each node, plus the `-1` and `0` saved before
-the first node runs.
+Checkpoint `0` shows the input in the state, with `classify` next. After `classify` runs, the state contains `kind`. After `reply` runs, it also contains `reply`, and no node remains to run `()`.
 
+The graph has two node steps, so the history contains four checkpoints: `-1` and `0` before the first node, then one after each node.
 <Underline>A checkpoint is the whole state at one point, plus what runs next.</Underline>
 It records every step, not only the last one.
 
@@ -148,13 +145,11 @@ Now let's give the assistant from the last topic a checkpointer:
 ```python file=snippets/foundations/graph_state.py#chat_imports,model,chat
 ```
 
-`llm` is the chat model from the langchain-core topic. The highlighted line is the only change from last time.
-
 Last time, two calls were two unrelated runs. A *thread* is one chain of
 checkpoints, named by its `thread_id`. If the name already has checkpoints, the graph
-loads the last one as the starting state. Only then does it apply the new input, using each key's reducer. A plain key is replaced, and `messages` is added to. A call with a new name starts an empty chain.
+loads the last one as the starting state. It then applies the new input using each key's reducer. An update to a plain key replaces its saved value. For `messages`, LangGraph adds new messages to the saved list, but replaces a message if its ID is already there. 
 
-Let's ask the two questions on one thread, and then start a second thread:
+A previously unused `thread_id` starts a fresh checkpoint chain. Let's ask the two questions on one thread, and then start a second thread:
 
 ```python file=snippets/foundations/graph_state.py#two_threads
 ```
@@ -164,27 +159,29 @@ Let's ask the two questions on one thread, and then start a second thread:
 The assistant answers with the order number from the first call, so the problem from the
 last topic is gone. The graph loaded
 the last checkpoint of the `dana` thread. The `add_messages` reducer added the new question
-to the saved list, and the node sent the model the whole conversation. On the last
+to the saved list, and the node sent the model the whole conversation. 
+
+On the last
 line, `get_state` returns each thread's latest checkpoint, so we can count its saved messages. `dana` has four, for two questions and two
-replies. `sam` has two, and its thread knows nothing about the other.
+replies. `sam` has two messages: its question and the assistant's reply. Its different `thread_id` keeps that conversation separate from Dana's.
 
 <Figure
   src="/img/foundations/graph-state/threads.svg"
-  alt="Two rows. Dana's row has four checkpoints, each a dashed box holding a stack of message cards that grows from one card to four, alternating a human message and a reply. Sam's row has two checkpoints, holding one card and then two."
-  caption="Each thread is its own chain of checkpoints (drawn without the empty start checkpoint of each call). Reusing a thread_id continues the chain."
+  alt="Two checkpoint timelines with a key identifying yellow cards as Human messages and purple cards as AI messages. Dana's saved messages grow from one to four; Sam's from one to two."
+  caption="Each thread is its own chain of checkpoints. Reusing a thread_id continues the chain."
+  imageStyle={{ width: '90%', marginInline: 'auto' }}
 />
 
 In an application, a thread is usually one conversation. So use one `thread_id` per conversation and keep it in the user's session.
 
 ## Where the checkpoints live
 
-`InMemorySaver` lasts as long as your program does. Restart the server and every thread is
-gone. For checkpoints that survive a restart, LangGraph has savers that write to a
-database, in packages you install separately. The SQLite saver is `SqliteSaver`, from `langgraph-checkpoint-sqlite`. It suits local work. The Postgres saver is `PostgresSaver`, from `langgraph-checkpoint-postgres`. LangGraph's
-[documentation](https://docs.langchain.com/oss/python/langgraph/checkpointers) recommends it for
-production. You pass either to `compile(checkpointer=...)` in the same place. I'd use
-Postgres once more than one server handles the conversations, because they can
-all read the same threads.
+`InMemorySaver` lasts only as long as your program runs, so its checkpoints disappear
+when it stops. For persistent checkpoints, SQLite is handy for local work. The
+integration catalog includes other options, such as Postgres, MongoDB, Redis, DynamoDB,
+and Azure Cosmos DB. Pass the checkpointer you choose to `compile(checkpointer=...)`.
+See the [checkpointer integrations catalog](https://docs.langchain.com/oss/python/integrations/checkpointers)
+for the full list.
 
 ## But wait…
 
@@ -195,7 +192,7 @@ all read the same threads.
 Yes. Each snapshot from `get_state_history` has a `config` that includes its
 `checkpoint_id`. Invoke the graph with that config and `None` as the input, which means no
 new input. It continues from that checkpoint and runs only the nodes that came after it.
-Replaying and forking runs is the subject of a later topic in Volume 3.
+Replaying and forking runs will be discussed later in Volume 3.
 
 </Q>
 

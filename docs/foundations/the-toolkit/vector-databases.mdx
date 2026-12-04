@@ -1,0 +1,125 @@
+---
+title: "Vector databases: what they store and what they do"
+sidebar_label: Vector databases
+sidebar_position: 4
+description: What a vector database stores and how it searches. The points, payloads and collections every vector database keeps, why an index makes search approximate, and why a filter has to work inside the search, not on its results.
+hide_table_of_contents: true
+last_update:
+  date: 2026-12-02
+---
+
+# Vector databases: what they store and what they do
+
+Searching by meaning is called *semantic search*. Keyword search matches the words in a text. Semantic search embeds the texts and the question, then looks for the vectors nearest to the question's vector. The [embeddings topic](../how-llms-behave/embeddings.mdx) showed that "nearest" means "closest in meaning".
+
+A *vector database* is the system that stores those vectors and runs the nearest-vector search. This topic covers what a vector database keeps, how it searches, and one way a filter behaves that surprises people who know SQL.
+
+## What every vector database stores
+
+Most vector databases organize data as collections of points, even though their features differ.
+
+A *point* is one stored item. It has an id, a vector and a payload. 
+The *payload* is the data about the item that you store beside its vector, such as its topic or its text, written as key-value pairs like a JSON object.
+
+A *collection* is a named group of points. In the usual setup, every vector in a collection has the same size and is compared with the same distance measure, much as a table's rows share its columns.<Aside>This is the basic model, not a universal one. Qdrant, for example, lets one point carry several named vectors, each with its own size and distance measure. The book uses one vector per point.</Aside>
+
+<Figure
+  src="/img/foundations/vector-databases/point-anatomy.svg"
+  alt="A dashed frame labeled collection holds a stack of three green cards. The front card has three rows. The row id shows 12. The row vector shows a short list of numbers ending in dots. The row payload, in yellow, shows topic: Incident Report."
+  caption="A collection is a stack of points. Each point is an id, a vector and a payload."
+  imageStyle={{ width: '70%', marginInline: 'auto' }}
+/>
+
+In the workflow this book uses, we create the vectors embeddings, not the database. 
+We embed the documents with our own model and store it in the database. 
+Searching works the same way. We embed the question with that model and send the vector to the database which returns the points whose vectors are nearest, best first.<Aside>Some databases can embed text for you, so you send text and they call a model. The book doesn't use that, so the embedding model stays under your control.</Aside>
+A returned point is called a *hit*, and it comes with its score and, if you ask for it, its payload.
+
+## Exact and approximate search
+
+The simplest search is *exact*. It compares the query with every stored vector and returns the true nearest ones. 
+That is what the loop in the embeddings topic did, and its cost grows with the size of the collection.<Aside>Here, *exact* describes the math: the database calculates the exact distance to every vector without shortcuts. Since it still compares embeddings, this is semantic search, not exact keyword matching.</Aside>
+
+<Note type="math">
+
+Each number in a vector is typically stored as a 4-byte float, so one 1,536-dimension vector takes 1,536 × 4 = 6,144 bytes, about 6 KB.
+
+- 100,000 vectors: 100,000 × 6,144 bytes = 614 MB.
+- 5,000,000 vectors: 5,000,000 × 6,144 bytes = 30.7 GB.
+
+That counts the vectors only. Payloads and any index come on top. An exact search has to read every vector for every query.
+
+</Note>
+
+A vector database avoids reading everything by building an *index*, a structure that lets a search inspect only a small subset of the data. The topic on index types in Volume 2 explains how they work. 
+
+The core trade-off is speed versus accuracy. An index answers much faster, and in return it may occasionally miss a true nearest neighbour. This is called *approximate* search.
+An approximate index "trades some recall for speed", and its results can differ from exact search. 
+
+## Filtering and the index
+
+Often you want to search only some of the points. Say only the points whose `topic` is `Company Policies`. That is a *filter*.
+
+A filter and a search are two separate jobs, and the database can do them in either order.
+
+- *Post-filtering* searches first. Then it throws away the hits that fail the filter.
+- *Pre-filtering* throws away the points that fail the filter first. Then it searches the points that are left.
+
+In SQL, the order only affects speed, and you get the same rows either way. In a vector search, the order can change what you get back.
+
+Imagine a simple scenario. A user asks for the three best matches to "What should we do when a service goes down?", but only from Company Policies. The collection holds thousands of points. 
+In this scenario the three closest points all happen to be Incident Reports.
+
+<Q pause ask="With post-filtering, how many results does the user get?">
+
+None. The search returns the three closest points, which are all Incident Reports. The filter then removes all three. The collection may hold plenty of policies, but they are farther away, so the filter never sees them.
+
+</Q>
+
+Post-filtering loses results in real databases too. The [pgvector README](https://github.com/pgvector/pgvector) warns that a selective filter applied after an index scan can return fewer rows than you asked for.
+
+Pre-filtering solves this problem. It searches only the policies and returns the three closest matches. But it comes with a cost.
+Because the approximate index is built across all points, the database can't tell it to search just a subset. 
+Instead, it bypasses the index entirely and compares the query with every point that passes the filter.
+That's quick when only a few points match, and slow when thousands do.
+
+Most databases take a middle ground: they apply the filter during the search. 
+As they look through the index, they either skip over points that don't match your filter, or keep scanning until they collect enough valid results. 
+Every database handles this a bit differently, so check the docs for yours.
+
+<Underline>Filtering the index's results afterwards is the option that loses results.</Underline> When you choose a vector database, ask how it combines a filter with its index.
+
+## The database in this book
+
+The book uses Qdrant, an open-source vector database that you can run yourself or use hosted as Qdrant Cloud. 
+I picked it because it applies filters while it walks its index, which avoids the problem in the last section. 
+It can also perform hybrid search where one request can also combine a vector search with a keyword-style one (discussed in Volume 2).<Aside>
+If your data already lives in Postgres, the pgvector extension would be worth considering, as it adds a vector column type & approximate indexes to your existing database it.
+<br/>For a small collection, I'd suggest you start there.</Aside>
+
+## But wait…
+
+<Questions>
+
+<Q ask="If I switch databases, do I re-embed everything?">
+
+No. A vector is only a list of numbers, so you can read the points out of one database and write them into another. Keep the model id and the dimensions next to the vectors. The new collection needs the same vector size and distance measure. Scores can still differ a little between products, so check any score cutoff you had tuned before relying on it.
+
+</Q>
+
+<Q ask="What happens if I change the embedding model?">
+
+A collection locks in its vector size at creation, so vectors of a different dimension are rejected immediately; making mismatches obvious.
+If a new embedding model happens to share the same dimension, nothing stops you from mixing them, and search quality silently degrades without throwing an error (as noted in the embeddings topic).
+
+Instead, re-embed your data with the new model into a fresh collection, switch your application over, and then delete the old one.
+
+</Q>
+
+<Q ask="Should the document text go in the payload or in my own database?">
+
+When the text is short and the model needs it, put it in the payload, so one search returns everything the model needs. For large documents, text that changes often, or text with its own access rules, I'd keep it in your own database and store only its id in the payload. The vector database then points to the document and doesn't hold a second copy that can go stale.
+
+</Q>
+
+</Questions>
