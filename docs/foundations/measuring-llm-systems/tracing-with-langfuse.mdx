@@ -104,34 +104,40 @@ Langfuse calculates the cost automatically by multiplying your token counts agai
 Now the trace for the second call, where the customer asks for their order number:
 
 <Annotated notes={[
-  {line: 3, text: "More input tokens than the first call."},
+  {line: 3, text: "Notice the jump in input tokens compared to the first call."},
 ]}>
 
 <CodeBlock language="text" title="Output">{ex.second_outline}</CodeBlock>
 
 </Annotated>
 
-The first call sent {ex.first_input_tokens} input tokens. The second sent {ex.second_input_tokens}, for a question about as short as the first.
+The first call sent {ex.first_input_tokens} input tokens; the second sent {ex.second_input_tokens}, even though the new question is roughly the same length.
 
 <Q pause ask="Where do the extra input tokens come from?">
 
-From the history. The graph loaded the saved messages and sent them along with the new question, as the topic on reducers, checkpoints and threads showed. But the history may hold more than the messages you can read. In Langfuse you can open the generation's input and see exactly what was sent.
+From the conversation history. As seen in the topic on reducers, checkpoints, and threads, the graph loaded the saved messages and sent them along with the new question. However, the history can contain more than just the text you read on screen. In Langfuse, you can open the generation's input and inspect every item sent to the model.
 
 </Q>
 
-Here is that input for the second call, reduced to the type of each item in it:
+Here is that second call's input, reduced to the type of each content block inside it:
 
 <CodeBlock language="text" title="Output">{ex.second_input_shape}</CodeBlock>
 
-The reply to the first question has two items, not one. Beside its text there is an item of type `reasoning`. The model thinks before it answers, and that item is the thinking, as a long string of characters you can't read. The assistant sets `store=False`, so OpenAI keeps nothing between calls. For that case, the API returns the reasoning to you in encrypted form. OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) says to send those items back with the next request. `ChatOpenAI` keeps the item in the reply message, so the checkpointer saves it and the next call sends it again. It counts as input like any other item. I can't tell you how many of the tokens it accounts for. The trace tells you only that it was sent.
+The assistant's first reply contains two items, not one. Alongside its text is an item of type `reasoning`, the model's internal thinking process, which is stored as a long encrypted string. 
+Because the assistant sets `store=False`, OpenAI retains nothing between calls and instead returns that reasoning encrypted in the response. 
 
-The screenshot in the section on reading a trace shows that item as `Thinking (redacted)`, inside the first assistant message. Langfuse collapses it because there is nothing to read.
+OpenAI's [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) instructs you to pass those items back on subsequent turns. 
+`ChatOpenAI` preserves the item in the assistant message, the checkpointer saves it, and the next call sends it right back.<Aside>The reasoning tokens you pass will count toward your input tokens like any other item</Aside>
+The trace doesn't break down how many tokens that reasoning block consumed on its own, only that it was sent.
 
-None of this was in our code, and no log line would have told us. <Underline>A trace shows what was actually sent, which is not always what you think you sent.</Underline> The tokens topic covers [why input tokens add up](../how-llms-behave/tokens-and-context-windows.mdx) as a conversation grows. A trace is where you check that for your own application.
+In the screenshot earlier, Langfuse displays this item as `Thinking (redacted)` inside the first assistant message, collapsing it since the encrypted payload isn't human-readable.
+
+None of this appeared in our application code, and no standard log line would have surfaced it. <Underline>A trace shows what was actually sent, which is not always what you think you sent.</Underline> 
+The tokens topic covers [why input tokens add up](../how-llms-behave/tokens-and-context-windows.mdx) as a conversation grows; a trace is where you verify that behavior in your own app.
 
 ## Both calls are one conversation
 
-In the Sessions view of Langfuse, the two traces sit together under the name `dana`:
+In Langfuse's Sessions view, both traces appear grouped together under the name `dana`:
 
 <Figure
   src="/img/foundations/tracing/langfuse-session.png"
@@ -139,32 +145,33 @@ In the Sessions view of Langfuse, the two traces sit together under the name `da
   caption="One session shows the conversation across its traces, in order."
 />
 
-Without `session_id`, they would be two unrelated rows in a long list, and finding a customer's conversation would mean opening traces one by one. With it, you open one session and read the conversation's traces in order.
+A session groups related traces together, reconstructing the full conversation in order.
 
-`propagate_attributes` takes a few more attributes. `user_id` says who the traces belong to, and `tags` is a list of labels you can filter by. I'd set the session id from the first day, so every trace is grouped from the start.
+Without `session_id`, these would appear as two unrelated rows in a long list, forcing you to open traces one by one to piece together a customer's conversation. With it, you open a single session and read the entire exchange in chronological order.
+<Underline>Set `session_id` from day one so every conversation is grouped cleanly from the start.</Underline> <Aside>Alongside `session_id`, you can set `user_id` to identify the user and `tags` to label traces for filtering.</Aside>
+
+
 
 ## When a call fails
 
-Traces matter most when something breaks. Here is a model call with a typo in the model name, `gpt-6-lunna`. We call it directly with the same handler, with no graph, to show that the handler works on its own:
+Traces matter most when something breaks. Here is a model call with a typo in the model name (`gpt-6-lunna`). We invoke it directly with the same callback handler to show that the handler works standalone:
 
 ```python file=snippets/foundations/tracing.py#failure_imports,failed_call
 ```
 
 <CodeBlock language="text" title="Output">{ex.failure}</CodeBlock>
 
-Our code caught the error and printed its class. `OpenAIModelNotFoundError` is the version of the `NotFoundError` we caught that `langchain-openai` raises. Langfuse recorded the failure too:
+Our code caught the exception and printed its class name (`OpenAIModelNotFoundError` is the subclass of `NotFoundError` that `langchain-openai` raises). Langfuse captured the failure as well:
 
-<Annotated notes={[
-  {line: 1, text: "A generation with no tokens, and an ERROR marker with the message."},
-]}>
+<Figure
+  src="/img/foundations/tracing/langfuse-failure.png"
+  alt="Langfuse's ChatOpenAI generation detail view marked Error. It shows model gpt-6-lunna, a 0.46-second duration, the 404 message, and the user input Hi."
+  caption="Langfuse shows the error and input in the failed generation."
+  imageStyle={{ width: '70%', marginInline: 'auto' }}
+/>
+Langfuse logs the row at level `ERROR` alongside the error message, allowing you to filter your trace list by status level. In a production app that catches exceptions and returns a polite fallback reply to the user, the trace may be the only place that reveals the underlying model call failed.
 
-<CodeBlock language="text" title="Output">{ex.failure_outline}</CodeBlock>
-
-</Annotated>
-
-Langfuse records the row at level `ERROR` with the message, and the trace list can be filtered by level. In an application that catches its errors and replies politely, the trace may be the only place that shows the model call failed.
-
-I'd turn tracing on at the first model call of a new project, not when the first bug shows up. A trace can't be recorded after the run. And the topics that follow, which measure quality, start from the traces you already have.
+So, turn tracing on from the very first model call of a new project, not after the first bug appears. You cannot retroactively record a trace after a run has happened, and the evaluation topics that follow all build on the traces you already have.
 
 ## But wait…
 
@@ -172,25 +179,22 @@ I'd turn tracing on at the first model call of a new project, not when the first
 
 <Q ask="Does tracing slow my application down?">
 
-The SDK doesn't send each trace as the call finishes. It queues them and sends batches from a background thread, so your request doesn't wait on Langfuse. Only `flush` waits, which is why a server doesn't call it per request.
+No. The SDK doesn't send each trace synchronously when a call finishes; it queues them and ships batches from a background thread, so your request never waits on Langfuse. Only `flush()` blocks, which is why a long-running server doesn't call it on every request.
 
 </Q>
 
 <Q ask="Does Langfuse store my customers' messages?">
 
-Yes, in full. A trace holds the input and output of every row, so it holds whatever you sent to the model. Before tracing real traffic, decide what may leave your systems. The `Langfuse` client takes a `mask` function that rewrites inputs and outputs before they are sent, and Langfuse can be self-hosted. This is the same question as logging in any backend: don't send personal data you wouldn't put in a log.
+Yes, in full. A trace records the input and output of every step, which includes whatever you send to the model. Before tracing live user traffic, decide what data is allowed to leave your system. 
+
+The Langfuse client accepts a mask function to redact or rewrite inputs and outputs before they leave your server, and Langfuse can also be self-hosted. Treat it like application logging: never send sensitive personal data you wouldn't put in a log.
 
 </Q>
 
-<Q ask="How do I keep my test runs out of production traces?">
-
-Set the `LANGFUSE_TRACING_ENVIRONMENT` variable, for example to `development`. Every trace carries the environment name, and the Langfuse UI filters on it. Set it in each deployment's environment, so no code needs to change.
-
-</Q>
 
 <Q ask="Can I trace my own functions, not only LangChain calls?">
 
-Yes. Put the `@observe` decorator from `langfuse` on a function, and each call becomes a row in the trace, under whichever row is running at the time. It is how I'd trace a database lookup or a parsing step. The handler covers model calls and graph steps. `@observe` covers the rest of your code.
+Yes. Add the `@observe` decorator from `langfuse` to any Python function, and each call becomes a nested row inside whichever trace is currently active. Use the callback handler for LangChain and graph steps, and `@observe` for the rest of your code, such as database lookups, custom parsers, or external API calls.
 
 </Q>
 
