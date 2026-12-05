@@ -12,50 +12,60 @@ import ex from '@site/experiments/results/foundations/tracing.json';
 
 # Tracing from the first call
 
-In the topic on [reducers, checkpoints and threads](../the-toolkit/reducers-checkpoints-and-threads.mdx), the assistant remembered a customer's order number. We know why: the graph loaded the saved messages and sent all of them to the model. But we know it only because we read the code.
+In the topic on [reducers, checkpoints and threads](../the-toolkit/reducers-checkpoints-and-threads.mdx), the assistant remembered a customer's order number. We know why: the graph loaded the saved messages and sent all of them to the model. 
+We only knew that, however, because we were reading the code.
 
-Once the assistant is running for real customers, you can't read anything. You get the final reply. You don't see what was sent to the model, how long the call took, how many tokens it used or what it cost. When a reply is wrong, slow or expensive, you have nothing to look at.
+Once the assistant is running for real customers, you can't see inside the code. You only see the final reply. 
+You don't see what was sent to the model, how long the call took, how many tokens it used or what it cost. 
+When a reply is wrong, slow or expensive, you have nowhere to look.
 
-*Tracing* fixes that. A **trace** is the saved record of one run of your application: what each step received, what it returned, and how long it took.
-*Langfuse* is an open-source tool that stores traces and shows them in a web page. Every run in the rest of the book is traced using the cloud version of Langfuse.
+Tracing fixes that. A *trace* is the saved record of single run of your application: what each step received, what it returned, and how long it took.
+*Langfuse* is an open-source tool that stores traces and shows them in a web interface. Every run in the rest of the book is traced using the cloud version of Langfuse.
 
 ## What a trace holds
 
-Say a customer asks our assistant, "What is my order number?" Three things happen in your code, each inside the one before. The graph starts a run. The graph runs its one node, `assistant`. The node calls the model.
+Say a customer asks our assistant, "What is my order number?" Three things happen in your code, each nested inside the last: the graph starts a run, the graph executes its single node (`assistant`), and the node calls the model.
 
-A trace records all three as a tree. Each step is a row in the tree, and Langfuse calls a row an *observation*.<Aside>Other tools call the same thing a span. The word comes from OpenTelemetry, which Langfuse's SDK uses underneath.</Aside> A step that runs inside another step sits under it, like a function call inside a function. Every row records the step's input, its output and how long it took.
+A trace records all three as a tree. Each step is a row in the tree, and Langfuse calls a row an *observation*.<Aside>Other tools call the same thing a span. The term comes from OpenTelemetry, which Langfuse's SDK uses under the hood.</Aside>
+Any step running inside another sits nested beneath it, much like a function call inside a function.
+Every row records the step's input, its output, and how long it took.
 
-Rows come in types, and two matter here. The model call is a *generation*, the type Langfuse uses for a call to a model. It records extra things: the model's name, the tokens used and the cost. Every other row is a *chain*, which is Langfuse's type for any step that isn't a model call.
+Rows come in different types, and two matter here. A model call is logged as a `generation` (Langfuse's type for LLM calls) which captures extra metadata like the model name, token count, and cost. 
+Every other step is logged as a `chain`, Langfuse's catch-all type for any non-model operation.
 
 ## Turning it on
 
-Langfuse gets its data from a *callback handler*. LangChain calls it a callback: a function the library runs when a step starts and when it ends. Langfuse ships a handler that records each call and sends it off. You hand the handler to the graph in the `config` argument, next to the `thread_id`. The graph itself doesn't change.
+Langfuse collects its data through a *callback handler*, a function LangChain runs automatically whenever a step starts or ends. 
+Langfuse provides a built-in handler that records each call and ships it to the dashboard. 
+You simply pass this handler into the graph's `config` argument alongside `thread_id`, leaving the graph itself completely unchanged.
 
-Here `chat` is the assistant from the topic on reducers, checkpoints and threads, with its checkpointer. We ask it the same two questions on the same thread:
+Here, `chat` is the assistant from the topic on [reducers, checkpoints, and threads](../the-toolkit/reducers-checkpoints-and-threads.mdx), complete with its checkpointer.
+We ask it the same two questions on the same thread:
 
 <Annotated notes={[
-  {line: 5, text: <>The session name goes to every row of the trace. We use the thread's name.</>},
-  {line: 6, text: <>The handler reads the Langfuse keys from environment variables: <code>LANGFUSE_PUBLIC_KEY</code>, <code>LANGFUSE_SECRET_KEY</code> and <code>LANGFUSE_BASE_URL</code>.</>},
-  {line: 7, text: <>The handler goes in <code>callbacks</code>, beside the thread.</>},
-  {line: 11, text: <>Sends anything still waiting to be sent.</>},
+  {line: 5, text: <>Propagates the session name to every row in the trace. Here, we reuse the thread's name.</>},
+  {line: 6, text: <>Initializes the handler, which reads your Langfuse keys from environment variables.</>},
+  {line: 9, text: <>The handler goes in <code>callbacks</code>, beside the thread.</>},
+  {line: 16, text: <>Flushes any queued trace data still waiting to be sent.</>},
 ]}>
 
 ```python file=snippets/foundations/tracing.py#imports,traced_turns
 ```
-
 </Annotated>
 
 <CodeBlock language="text" title="Output">{ex.answer}</CodeBlock>
 
-The answer is the same as before, and the graph is untouched. What's new is the handler in `config` and the `with` block around the calls. Two lines need a closer look.
+The answer is identical to before, and the graph itself is untouched. What's new is the handler in `config` and the `with` block wrapping the calls. Two details here deserve a closer look.
 
-`propagate_attributes` attaches a name to every trace made inside its `with` block. `session_id` is the name of a conversation, and `trace_name` labels each trace in the list. I use the `thread_id` as the session id. Then the conversation in the checkpointer and the conversation in Langfuse share one name. Langfuse's [documentation](https://langfuse.com/integrations/frameworks/langchain) creates the handler inside the block, so I do the same.
+`propagate_attributes` attaches metadata to every trace created inside its `with` block. `session_id` groups traces into a single conversation, while `trace_name` labels each trace in the list.
+Using `thread_id` as the `session_id` ensures the conversation in your checkpointer and the conversation in Langfuse share the exact same name.<Aside><>Langfuse's [docs](https://langfuse.com/integrations/frameworks/langchain) instantiate the handler inside this block, so we follow the same pattern here.</></Aside>
 
-`flush` waits until everything queued has been sent. The Langfuse SDK collects traces and sends them in the background, in batches. A server that keeps running sends them soon enough. A short script can end first and lose the last ones, so it ends with `flush`.
+`flush()` blocks until all queued data has been transmitted. Because the Langfuse SDK batches traces and sends them asynchronously in the background, a long-running server will ship them automatically. A short-lived script, however, can exit before the background thread finishes, losing the final traces, so ending with `flush()` guarantees everything arrives.
 
 ## Reading a trace
 
-Open your Langfuse project and go to Tracing. Each of the two calls is a trace, named `support-chat`. Click the later one and then the `ChatOpenAI` row. This is what you see. There's a lot on the screen, so let's take it in three parts:
+Open your Langfuse project and navigate to Tracing. Each of the two calls appears as a separate trace named `support-chat`. 
+Click the second trace, then select the `ChatOpenAI` row. There is a lot on the screen, so let's break it down into three parts:
 
 <Figure
   src="/img/foundations/tracing/langfuse-trace.png"
@@ -63,20 +73,20 @@ Open your Langfuse project and go to Tracing. Each of the two calls is a trace, 
   caption="One run is one trace. The tree on the left has a row for the graph, the node and the model call. The model call also carries the model, tokens, cost and the messages it was sent."
 />
 
-- The *header*, at the top, describes the whole trace: its id, how long the run took and how many tokens it used.
-- The *tree*, on the left, has one row per step, nested the way the last section described. `LangGraph` is the graph run, `assistant` is the node and `ChatOpenAI` is the model call. Each row shows how long its step took. The model call also shows its cost.
-- The *panel*, on the right, shows whichever row you click. `ChatOpenAI` is selected here, so the panel shows the model's name, its tokens and the messages it was sent. Ignore the `Thinking (redacted)` lines for now. We come back to them.
-
-That is what a trace gives you for any run: <Underline>every step, in order, with what it received, what it returned and how long it took.</Underline> Click a row to see its input and output, and compare the times to see where the run spent them.
+- *Header* (top): Summarizes the entire trace. Its ID, total duration of the run, and total token usage.
+- *Tree* (left): Displays one row per step, nested just as described earlier. `LangGraph` is the overall graph run, `assistant` is the node, and `ChatOpenAI` is the model call. Each row shows its execution time, and the model call also displays its cost.
+- *Detail panel (right):* Inspects whichever row you click. With `ChatOpenAI` selected, it shows the model's name, token breakdown, and input messages. Ignore the `Thinking (redacted)` item for now; we will come back to it shortly.
+     
+That is what a trace gives you for any run: <Underline>every step, in order, with what it received, what it returned and how long it took.</Underline>
+Click any row to inspect its inputs and outputs, and compare durations to see where the run spent its time.
 
 ## The first trace as text
 
-Here is the first call's trace as text. I fetched it back through Langfuse's API with a [small helper](https://github.com/BOTbkcd/the-grounded-agent/blob/main/grounded/trace_outline.py) that prints one row per observation.
-
+Here's the first call's trace with one line per observation, fetched via Langfuse's API:
 <Annotated notes={[
-  {line: 1, text: "The whole graph run, and how long it took."},
+  {line: 1, text: "The overall graph run and its total duration."},
   {line: 2, text: "The assistant node, inside it."},
-  {line: 3, text: "The model call: its model, its tokens and its cost."},
+  {line: 3, text: "The model call, including the model name, token counts, and cost."},
 ]}>
 
 <CodeBlock language="text" title="Output">{ex.first_outline}</CodeBlock>
@@ -84,16 +94,14 @@ Here is the first call's trace as text. I fetched it back through Langfuse's API
 </Annotated>
 
 <Q pause ask="Which row accounts for the time?">
-
-The model call. The three rows show nearly the same time. Our graph has one node that does nothing but call the model, so the node and the graph add almost nothing to the model call. That will change as graphs grow. When one does, the rows tell you which step to look at first.
-
+The model call. All three rows report nearly identical durations because our graph has a single node that does nothing except call the model; adding virtually zero overhead. That changes as graphs grow more complex; when latency spikes, these durations immediately show you which step to investigate first.
 </Q>
 
-The cost comes from Langfuse itself. It takes the token counts and multiplies them by the model's price in its own table, as its [documentation](https://langfuse.com/docs/model-usage-and-cost) describes. Your code never computes it.
+Langfuse calculates the cost automatically by multiplying your token counts against its built-in pricing table for that model (as detailed in its [documentation](https://langfuse.com/docs/model-usage-and-cost)). Your application code never has to compute it.
 
 ## The second question
 
-Now the trace of the second call, the one that asks for the order number:
+Now the trace for the second call, where the customer asks for their order number:
 
 <Annotated notes={[
   {line: 3, text: "More input tokens than the first call."},

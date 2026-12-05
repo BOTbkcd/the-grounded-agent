@@ -12,7 +12,7 @@
     "first": "4f891f2b4d9efa8b43db2d184f60339d",
     "second": "a3ada950b35b5d668549dc87a716f6bb"
   },
-  "answer": "Your order number is **4471**.",
+  "answer": "Your order number is 4471.",
   "first_outline": "LangGraph (chain)            3.78 s\n  assistant (chain)          3.77 s\n    ChatOpenAI (generation)  3.77 s  gpt-6-luna  16 in, 37 out  $0.0000346",
   "second_outline": "LangGraph (chain)            1.18 s\n  assistant (chain)          1.18 s\n    ChatOpenAI (generation)  1.17 s  gpt-6-luna  94 in, 15 out  $0.0000239",
   "first_input_tokens": 16,
