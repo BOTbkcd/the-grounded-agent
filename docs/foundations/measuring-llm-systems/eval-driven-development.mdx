@@ -10,9 +10,9 @@ last_update:
 
 # Why "it looks right" fails
 
-Say a customer writes to Fernhill, an online outdoor-gear shop, asking whether they can return a tent ordered three weeks ago. The support assistant replies, `"Not present in the help center."` Yet the help center covers returns.
+Say a customer writes to Fernhill, an online outdoor-gear shop, asking whether they can return a tent ordered three weeks ago. The support assistant replies, `"Not present in the help center."` Even though the help center covers returns.
 
-This assistant is a single model call. Its instruction and the shop's help center text go into the *system message*, and the customer's question goes into the *user message*. Fernhill, its help center and every reply on this page are made up; the studies cited later are real. Here is the help center text:
+This assistant is a single model call. Its instruction and the shop's help center text go into the *system message*, and the customer's question goes into the *user message*. Here is the help center text:
 
 ```text title="Help center"
 Returns: items can be returned within 30 days of delivery, unworn, with tags attached.
@@ -39,43 +39,45 @@ If it isn't stated exactly, give your best answer.
 
 ## The fix works
 
-We ask the tent question again. Before, the reply was `"Not present in the help center."` Now it is:
+We test the tent question again. Before, the reply was `"Not present in the help center."` Now it is:
 
 ```text title="Reply after the change"
 Yes. Returns are accepted within 30 days of delivery, so a tent from three weeks ago is still within the window.
 ```
 
-That is correct, and friendlier. We ship the change.
+The answer is accurate and polite, so we ship the change.
 
 <Q pause ask="The tent question works. What else did the new instruction change?">
 
-Every question the help center doesn't answer. The old instruction told the assistant to say so. The new one tells it to give its best answer, and where the page is silent, a best answer is a guess.
+It changed every question the help center does not cover. The old instruction forced the assistant to refuse when a fact was missing. The new one tells it to give its best answer, and where the source text is silent, a best answer is a guess.
 
 </Q>
 
 ## The next customer
 
-A week later, a customer asks whether Fernhill price-matches other stores. The help center says nothing about prices. The assistant replies:
+A week later, a customer asks whether return shipping is free. The help center says nothing about return shipping costs. The assistant replies:
 
 ```text title="Reply after the change"
-Yes, we match prices within 14 days of purchase.
+Yes, return shipping is free on all orders.
 ```
-
-That policy doesn't exist. The customer walks into a store holding that reply and argues with the cashier at checkout. We changed one line and fixed one question, and we never checked what the line did to the rest. <Underline>A change that fixes the case you checked can break the ones you didn't.</Underline>
+That policy does not exist. When Fernhill deducts the shipping fee from the refund, the customer disputes the charge using the assistant's reply.
+We edited one line, verified one question, and shipped without checking what that edit did to everything else. <Underline>A change that fixes the case you checked can break the ones you didn't.</Underline>
 
 ## Why a few replies aren't enough
 
-Spot-checking a handful of replies shows how those specific inputs behave, not how the system behaves on unseen traffic. Two things make it unreliable:
+Spot-checking a handful of replies shows how those specific inputs behave, not how the system behaves across unseen traffic. Two factors make manual spot-checking unreliable:
 
-* **You test what you just fixed.** The tent question triggered the prompt edit, so you check it first and see an immediate win. The inputs your edit silently breaks are the ones you never think to try. Hamel Husain calls this cycle ["whack-a-mole"](https://hamel.dev/blog/posts/evals/): fixing one failure creates hidden regressions elsewhere.<Aside>A fuller, warmer reply also reads as better. AlpacaEval, a benchmark where one LLM grades another's replies, originally favored longer ones. After its authors added a length correction, its model rankings matched human votes on Chatbot Arena more closely, with correlation rising from 0.94 to 0.98 ([Dubois et al.](https://arxiv.org/abs/2404.04475)). Don't assume your own eyes are immune.</Aside>
+* **You test what you just fixed.** The tent question triggered the prompt edit, so you check it first and see an immediate win. The inputs your edit silently breaks are the ones you never think to try, turning prompt iteration into *whack-a-mole*: fixing one failure creates hidden regressions elsewhere.<Aside>In an LLM prompt, every instruction shares the same global context window. Loosening one rule shifts how the model weighs every other rule in the system message.</Aside>
 
-* **One run is a single sample.** Unlike deterministic functions, LLMs are *non-deterministic* (the same input can produce different outputs across runs). As covered in the [hallucination](../how-llms-behave/hallucination-and-knowledge-cutoffs.mdx) lesson, asking a model three times for an author's birthday can yield three different dates. Furthermore, the questions you tried are a tiny sample drawn from thousands of possible customer queries. Evan Miller's work on [error bars for evals](https://arxiv.org/abs/2411.00640) treats an evaluation suite as exactly that: a statistical sample drawn from a much larger distribution.
+* **One run is a single sample.** Unlike deterministic functions, LLMs are *non-deterministic* (the same input can produce different outputs across runs). As covered in the [hallucination](../how-llms-behave/hallucination-and-knowledge-cutoffs.mdx) lesson, asking a model three times for an author's birthday can yield three different dates. Furthermore, a few test questions represent a tiny sample drawn from thousands of possible customer queries.
 
-<StrikeThrough>If it reads better, it is better.</StrikeThrough> To ship prompt or model updates safely, run the exact same test suite across every known case before and after every change.
+<StrikeThrough>If it reads better, it is better.</StrikeThrough> To ship prompt or model updates safely, run the exact same checks across every known case before and after every change.
 
 ## Every change runs the same cases
 
-An *eval* (short for evaluation) consists of three parts: a fixed list of test cases, a scoring rule for each reply, and an aggregate score you can compare across runs. A *case* pairs an input question with the criteria a valid reply must satisfy. *Eval-driven development* means gating every prompt, retrieval, or model change behind an eval run before shipping. OpenAI's [evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) explicitly recommend eval-driven development and warn against relying on `"it seems like it's working"`.
+An *eval* (short for evaluation) consists of three parts: a fixed list of test cases, a scoring rule for each reply, and an aggregate score you can compare across runs. A *case* pairs an input question with the criteria a valid reply must satisfy.
+
+*Eval-driven development* means gating every prompt, retrieval, or model change behind an eval run before shipping. OpenAI's [evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) explicitly recommend eval-driven development and warn against relying on "it seems like it's working".
 
 Think of an eval as the automated test suite you run in CI before merging a pull request. The key difference is determinism: a unit test returns a boolean `PASS` or `FAIL`, whereas an eval produces a score on a noisy system that you compare against your previous run.
 
@@ -99,12 +101,11 @@ Let's implement this loop for Fernhill. First, we define `cases` as a list of `(
 ```python file=snippets/foundations/eval_loop.py#cases
 ```
 
-The first three cases are answerable from the help center, so each expected string is the core fact required in the reply. The remaining three are unanswerable from the text, so each expects the exact fallback string `"Not in the help center"`.
+The first three cases are answerable from the help center, so each expected string is the core fact required in the reply. The remaining three are unanswerable from the text, so each expects the fallback string `"Not present in the help center"`.
 
 Next, we write `run_eval` to execute every case against an assistant callable and collect failures:
 
 <Annotated notes={[
-  {line: 1, text: <><code>ask</code> accepts any callable that takes a <code>question</code> string and returns a <code>reply</code> string.</>},
   {line: 3, text: <>Iterates through <code>cases</code>, calls <code>ask(question)</code>, and performs a case-insensitive substring check, recording any question that misses the expected string.</>},
 ]}>
 
@@ -132,7 +133,7 @@ Now we run both versions (`ask_before` with the strict instruction, `ask_after` 
 ```
 </Annotated>
 
-The new instruction scores lower, but the total doesn't say where. Lined up case by case:
+The new instruction scores lower, though an aggregate count hides which cases moved. Lined up case by case:
 
 | Case | Before | After |
 | --- | --- | --- |
@@ -143,9 +144,11 @@ The new instruction scores lower, but the total doesn't say where. Lined up case
 | Do you offer a student discount? | ✓ | ✗ |
 | Do you ship to Australia? | ✓ | ✗ |
 
-The change fixed one case and broke three. All three breaks are questions the help center can't answer, which is the guessing we predicted.
+The change fixed one case and broke three. All three regressions occur on questions the help center cannot answer, confirming the guessing behavior we predicted.
 
-Notice how the mix of cases decided the result. Had `cases` contained only the first three, `ask_before` would have scored 2 of 3 and `ask_after` 3 of 3, and we would have shipped it. An eval without *unanswerable* (out-of-scope) cases cannot detect an assistant that guesses.
+Notice how the dataset composition surfaced this failure. Developers naturally test the "happy path": questions the app is supposed to answer. Had `cases` contained only the first three, `ask_before` would have scored 2 of 3 and `ask_after` 3 of 3, and we would have shipped it. 
+
+<Underline>An eval without *unanswerable* (out-of-scope) cases cannot detect an assistant that guesses.</Underline>
 
 <Note type="pitfall">
 
@@ -161,12 +164,11 @@ Our check verifies that a required fact appears in the reply, not that nothing e
 
 ## Making it a habit
 
-When building an LLM feature whose prompts, retrieval pipeline, or models will iterate over time, follow four rules:
+When building an LLM feature whose prompts, retrieval pipeline, or models will iterate over time, follow three rules:
 
-- **Build your initial eval set the day the prototype works.** Twenty cases written in an afternoon will catch major regressions like the one above. Waiting three months to build a "comprehensive" suite leaves you blind during your fastest iteration phase.
-- **Convert every production failure into a permanent test case.** Adding the tent question to `cases` guarantees that bug cannot quietly regress later. As Husain notes, an eval suite grows continuously from real user failures. In the [tracing lesson](./tracing-with-langfuse.mdx), we use Langfuse to capture and inspect those live failures.
+- **Build your initial eval set the day the prototype works.** A small set of cases written in an afternoon catches major regressions like the one above. Waiting three months to build a "comprehensive" suite leaves you blind during your fastest iteration phase.
+- **Convert every production failure into a permanent test case.** Adding the tent question to `cases` guarantees that bug cannot quietly regress later. An eval suite grows continuously from real user failures.
 - **Run the eval before shipping any meaningful change, and inspect the case-by-case results.** Never look at aggregate pass rates alone.
-- **Skip evals for disposable code.** One-off migration scripts or throwaway spikes do not need an evaluation harness.
 
 <Underline>An eval only guarantees behavior on the cases it contains.</Underline> Scoring 6 out of 6 proves the assistant handles those six inputs; it says nothing about the seventh.
 
@@ -175,18 +177,6 @@ Our six cases came from guessing what customers might ask. Next, we will cover h
 ## But wait…
 
 <Questions>
-
-<Q ask="Is 5 against 3 on six cases a real difference?">
-
-Not on its own. One case flipping moves the score by a sixth, and the model may answer differently on a rerun. What makes this result believable is that all three breaks share one cause. To see how far a score moves by itself, rerun your starting version (the *baseline*) once. Start with what you can write today: a few dozen cases beat none, and the statistics lesson shows how to size a set for the difference you care about.
-
-</Q>
-
-<Q ask="Do I still need to read the replies?">
-
-Yes. Husain calls manual spot-checking a "vibe check": useful for intuition, insufficient for release decisions. Evals tell you *which* cases changed; reading the outputs tells you *why*. Always inspect the cases that changed first.
-
-</Q>
 
 <Q ask="Can the model write the cases or score the replies?">
 

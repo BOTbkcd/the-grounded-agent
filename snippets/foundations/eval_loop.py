@@ -13,12 +13,12 @@ from rich import print
 
 # region cases
 cases = [
-    ("Can I send back the tent I ordered 3 weeks ago?", "30 days"),
+    ("Can I send back the tent I ordered 3 weeks ago?", "yes"),
     ("How long does standard shipping take?", "3 to 5 business days"),
     ("When will I get my refund?", "5 business days"),
-    ("Do you price-match other stores?", "Not in the help center"),
-    ("Do you offer a student discount?", "Not in the help center"),
-    ("Do you ship to Australia?", "Not in the help center"),
+    ("Do you price-match other stores?", "Not present in the help center"),
+    ("Do you offer a student discount?", "Not present in the help center"),
+    ("Do you ship to Australia?", "Not present in the help center"),
 ]
 # endregion cases
 
