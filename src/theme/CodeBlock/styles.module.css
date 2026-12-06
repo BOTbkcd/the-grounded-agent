@@ -8,6 +8,18 @@
   border-top-right-radius: 0;
 }
 
+.hasToggle {
+  margin-bottom: 1.5rem;
+}
+
+.hasToggle :global(.theme-code-block) {
+  margin-bottom: 0;
+}
+
+.hasToggle :global(pre) {
+  transition: max-height 220ms ease;
+}
+
 .language {
   position: absolute;
   right: 0;
@@ -22,4 +34,59 @@
   border: 1px solid var(--fd-border);
   border-bottom: 0;
   border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.collapsed :global(pre) {
+  max-height: calc(var(--code-block-max-lines) * 1.55em + 2rem);
+  overflow-y: auto;
+}
+
+.toggle {
+  position: absolute;
+  right: 45%;
+  bottom: -1rem;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  color: var(--fd-muted-foreground);
+  background: #0f0e17;
+  border: 1px solid var(--fd-border);
+  border-radius: 0.375rem;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wrap:hover .toggle,
+.wrap:focus-within .toggle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.toggle:hover {
+  color: var(--fd-foreground);
+  background: #292736;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--fd-primary);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hasToggle :global(pre) {
+    transition: none;
+  }
 }

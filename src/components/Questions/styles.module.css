@@ -32,7 +32,7 @@
 }
 
 .card:hover,
-.card[open] {
+.card.expanded {
   --question-outline: var(--fd-primary);
   transform: none;
 }
@@ -41,13 +41,14 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 100%;
   padding: 0.7rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  list-style: none;
-}
-
-.summary::-webkit-details-marker {
-  display: none;
 }
 
 .summary:focus-visible {
@@ -95,9 +96,24 @@
   transition: transform 0.2s ease, color 0.15s;
 }
 
-.card[open] .toggle {
+.card.expanded .toggle {
   transform: rotate(45deg);
   color: var(--fd-primary);
+}
+
+.answerClip {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.expanded .answerClip {
+  grid-template-rows: 1fr;
+}
+
+.answerInner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .answer {
@@ -116,7 +132,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .toggle {
+  .toggle,
+  .answerClip {
     transition: none;
   }
 }
@@ -125,7 +142,7 @@
    and a handwritten tag across the top edge, like a Note label. */
 .card.pause,
 .card.pause:hover,
-.card.pause[open] {
+.card.pause.expanded {
   margin: 2rem 0 1.5rem;
   transform: none;
 }

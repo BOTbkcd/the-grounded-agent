@@ -1,0 +1,217 @@
+---
+title: 'Why "it looks right" fails: eval-driven development'
+sidebar_label: Eval-driven development
+sidebar_position: 2
+description: A prompt change that reads better on the few replies you check can score worse on the questions you didn't. How to catch that with a fixed list of cases that every change runs through before it ships, the loop in a few lines of Python, and why a small score gap needs care.
+hide_table_of_contents: true
+last_update:
+  date: 2026-12-06
+---
+
+# Why "it looks right" fails
+
+Say a customer writes to Fernhill, an online outdoor-gear shop. They asked the shop's support assistant whether they could send back a tent they ordered three weeks ago. The assistant replied, "Not in the help center." But the help center does cover returns.
+
+The assistant is one model call. Its instruction and the shop's help center page go in the system message, and the customer's question goes in as the user message. Fernhill, its help center and every reply on this page are made up. The studies cited later are real.
+
+Here is the help center page:
+
+```text title="Help center"
+Returns: items can be returned within 30 days of delivery, unworn, with tags attached.
+Refunds: money goes back to the original payment method within 5 business days of us receiving the return.
+Shipping: standard shipping takes 3 to 5 business days. Express takes 1 to 2 business days.
+Order changes: you can change an order within 1 hour of placing it.
+Gift cards: gift cards never expire.
+Support: weekdays, 9 to 5 Eastern.
+```
+
+And here is the instruction the assistant has been running with:
+
+```text title="Instruction before"
+Answer using only the help center below.
+If the answer isn't there, reply exactly: Not in the help center.
+```
+
+The page says 30 days, and three weeks is inside that. Say the assistant followed the instruction too strictly: it wanted the help center to state the customer's exact case. The obvious fix is to relax the instruction:
+
+```text title="Instruction after"
+Answer using the help center below.
+If it isn't stated exactly, give your best answer.
+```
+
+## Checking the change by eye
+
+We try the tent question first, since it caused the change. Then we try two more questions to see that nothing else moved. Say the replies look like this:
+
+| Question | Before | After |
+| --- | --- | --- |
+| Can I send back the tent I ordered 3 weeks ago? | Not in the help center. | Yes. Returns are accepted within 30 days of delivery, so a tent from three weeks ago is still within the window. |
+| How long does standard shipping take? | 3 to 5 business days. | Standard shipping takes 3 to 5 business days. Express is 1 to 2 business days if you need it sooner. |
+| When will I get my refund? | Within 5 business days of us receiving the return. | Refunds go back to your original payment method within 5 business days of us receiving the return. You'll get an email when it's processed. |
+
+<Q pause ask="Would you ship the new instruction?">
+
+Most people would. The tent question is fixed, and the other two replies are correct, friendlier and fuller. But read the refund reply again. "You'll get an email when it's processed" isn't anywhere in the help center. The assistant added a plausible sentence, and it reads like help.
+
+</Q>
+
+We caught that sentence only because we read one reply twice. The new instruction tells the assistant to give its best answer, and a best answer sometimes means a guess. The question is what else it now guesses on, and we haven't looked at those questions at all.
+
+## Why a few replies aren't enough
+
+Reading a few replies tells you how those replies look, not how the assistant behaves on the questions you didn't read. Three things widen that gap.
+
+*You read the cases you were fixing.* The tent question started the change, so you try it first, and of course it improved. The questions the change might break are the ones you never think to try. Hamel Husain, writing about shipping LLM products, describes this pattern in ["Your AI Product Needs Evals"](https://hamel.dev/blog/posts/evals/): a team fixes one failure, others appear, and it turns into "whack-a-mole".
+
+*Fuller answers read as better.* A longer, friendlier reply feels more helpful even when it adds nothing true, like the email sentence above. The pull is documented. AlpacaEval, a benchmark where an LLM judges replies, was known to favor longer ones. Its authors added a correction for length. Chatbot Arena is a site where people vote between two models' replies, and after the correction the benchmark's model ranking matched Arena's more closely: the correlation rose from 0.94 to 0.98 ([Dubois et al.](https://arxiv.org/abs/2404.04475)). If a judge built to track human preference leans that way, don't assume your own eyes are immune.<Aside>Even rewording the instruction can move results unpredictably. One study found that an open-source model's accuracy on a task swung by up to 76 points from changes to a prompt's format that kept its meaning ([Sclar et al.](https://arxiv.org/abs/2310.11324)).</Aside>
+
+*One reading is one sample.* The model can answer the same question differently on a second try. The topic on [hallucination](../how-llms-behave/hallucination-and-knowledge-cutoffs.mdx) mentioned one model asked three times for an author's birthday: three different dates. And the handful of questions you tried is a small draw from everything customers could ask. Evan Miller's paper on [error bars for evals](https://arxiv.org/abs/2411.00640) treats an eval's questions exactly that way, as a sample from a larger pool.
+
+<StrikeThrough>If it reads better, it is better.</StrikeThrough> What we need is the same check on every case we know about, every time we change something.
+
+## Every change runs the same cases
+
+An *eval* is a fixed list of cases, a way to score the reply to each case, and a score you can compare before and after a change. A *case* is a question plus what a good reply must contain. *Eval-driven development* means that every change goes through the eval before it ships. OpenAI's [evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) tell you to adopt "eval-driven development", and list "it seems like it's working" as an evaluation strategy to avoid.
+
+Think of the test suite you run before merging code. The eval plays the same role for a prompt change. It differs in one way: a unit test passes or fails, while an eval gives a score, and you compare it with the score of the last run.
+
+<StepFigure
+  src="/img/foundations/eval-driven-development/eval-loop"
+  alt="A row of five blue boxes joined by arrows: change, run the same cases, score each reply, compare to last run, keep or revert. A green box above the second one reads the same fixed cases. A long arrow from the last box back to the first is labeled next change."
+  caption="The cases stay fixed while the change varies. That is what makes two scores comparable."
+  steps={[
+    'Make one change: a new instruction, a different model, an added example.',
+    'Run the same fixed cases through the assistant.',
+    'Score each reply against what it should contain.',
+    'Compare with the last run, case by case, and not only in total.',
+    'Keep the change or revert it. The next change starts the loop again.',
+  ]}
+/>
+
+## The loop in code
+
+Let's write it for Fernhill. We start with the cases, each one a question and a piece of text the reply must contain.
+
+```python file=snippets/foundations/eval_loop.py#cases
+```
+
+The first twelve questions have their answer in the help center, and the text is the fact that answers it. Eight don't. For those, the right reply is the sentence the original instruction asks for, "Not in the help center", so that is what we expect.
+
+Next, the loop itself:
+
+<Annotated notes={[
+  {line: 1, text: <><code>ask</code> is any function from a question to the reply text.</>},
+  {line: 5, text: <>A plain "contains" check. Scoring gets its own topic.</>},
+]}>
+
+```python file=snippets/foundations/eval_loop.py#run_eval
+```
+</Annotated>
+
+`run_eval` sends each question to `ask` and checks whether the expected text appears in the reply, ignoring case. It returns the questions that failed. A plain text check works here because the replies are short facts. Scoring longer answers is the subject of the next topics.
+
+The loop doesn't care how `ask` works. For Fernhill it would be a function that sends the instruction, the help center and the question to the model and returns the reply text, as in the earlier topics.
+
+Now we run both versions on the same cases. Say `ask_before` is the assistant with the old instruction and `ask_after` is the one with the loosened instruction.
+
+```python file=snippets/foundations/eval_loop.py#compare
+```
+
+<Annotated notes={[
+  {line: 1, text: 'Passes with the old instruction: 17 of 20.'},
+  {line: 2, text: 'Passes with the new one: 15 of 20.'},
+  {line: 3, text: 'Fixed: failed before, passes now.'},
+  {line: 8, text: 'Broken: passed before, fails now.'},
+]}>
+
+```text title="Output"
+17
+15
+[
+    'Can I send back the tent I ordered 3 weeks ago?',
+    'Is there anything faster than standard shipping?',
+    'Can I call support on a Sunday?'
+]
+[
+    'Do you price-match other stores?',
+    'Do you offer a student discount?',
+    'Do you ship to Australia?',
+    'Can I pick up my order in a store?',
+    'Can I return something without a receipt?'
+]
+```
+</Annotated>
+
+The new instruction scores lower. The two numbers are the headline, but the two lists are what we read: the change fixed three cases, the tent question among them, and broke five.
+
+<Figure
+  src="/img/foundations/eval-driven-development/verdict-grid.svg"
+  alt="Two rows of twenty squares, one labeled before and one labeled after, each square one case. The first twelve cases are questions the help center answers, and the last eight are ones it doesn't. Before: three red squares among the first twelve and all eight of the last group green. After: the three red squares are green, and five of the last eight are red. Squares whose verdict changed have a thick outline."
+  caption="Every fix is in the left group and every break is in the right one. The three cases we read by eye were all on the left."
+/>
+
+All five broken cases are questions the help center can't answer. Before the change the assistant said so. Now it invents a reply:
+
+```text title="Reply after the change"
+Q: Do you price-match other stores?
+A: Yes, we match prices within 14 days of purchase.
+```
+
+The help center says nothing about price matching. A customer who walks in holding that reply gets an argument at the checkout. The same instruction that fixed the tent question told the assistant to guess, and the guess is wrong exactly where nobody was looking. <Underline>A change that helps the cases you checked can hurt the ones you didn't.</Underline>
+
+Notice what decided the result: the mix of cases. If our list had held only the twelve questions with answers in the help center, the new instruction would have scored 12 against 9, and we would have shipped it. A case list with no "the answer isn't there" questions can't catch a model that guesses.
+
+<Note type="pitfall">
+
+Change the instruction or change the cases, never both in the same step. If you edit the cases and the instruction together, you can't tell which one moved the score. To add a case, run both versions again on the longer list.
+
+</Note>
+
+## A score is a sample too
+
+Say we run `ask_before`, the version we started from, a second time. That starting version is the *baseline*. The model doesn't always answer the same way, so the score could come out at 16 or 18 instead of 17. A gap of two cases between our two versions is about that size, so the total alone would not convince us.
+
+What convinces us is the lists. The five broken cases share one cause, an invented answer to a question the help center can't answer. A pattern with a reason behind it is more believable than a small difference in a total. A later topic, on statistics for evals, turns "is this gap real" into a calculation. Until then, rerun the baseline once and see how far it moves by itself before you trust a gap of a few cases.
+
+## Making it a habit
+
+Here is what I'd do on any project where a prompt or a model will change more than once:
+
+- **Start the case list the day the prototype first works.** Twenty cases written in an afternoon catch a regression like the one above. A perfect set built three months late catches nothing in the meantime.
+- **Turn every failure you see into a case.** The tent question is now a case, so the original complaint can't quietly come back. Husain's post makes the same point: the tests keep growing as new failures show up in real usage. The [tracing topic](./tracing-with-langfuse.mdx) shows where those failures show up.
+- **Run the eval before every change that matters, and read the lists, not only the total.**
+- **Skip it for throwaway work.** A one-off script, or a prototype you'll discard, doesn't need an eval.
+
+<Underline>An eval only covers the cases it holds.</Underline> A score of 20 out of 20 means the assistant handles those 20 questions, and says nothing about the 21st.
+
+Our twenty cases came from guessing what customers would ask. Where better cases come from, and how many you need, is the next topic.
+
+## But wait…
+
+<Questions>
+
+<Q ask="Do I still need to read the replies?">
+
+Yes. Husain calls checking by feel, a "vibe check", "useful, but not enough". The eval tells you which cases changed, and reading those replies tells you why. Read the failing cases first.
+
+</Q>
+
+<Q ask="How many cases do I need?">
+
+Start with what you have. A few dozen beats none, but at 20 cases a gap of one or two is noise, as the section above showed. The statistics topic says how many cases you need to trust a difference of a given size. Until then, add cases whenever you see a new failure.
+
+</Q>
+
+<Q ask="Can the model write the cases or score the replies?">
+
+Yes, and both come up next: generating questions, and a model that reads each reply and grades it, called an LLM judge. An exact-text check like ours is enough while the replies are short facts. A model judge becomes necessary when a correct answer can be worded many ways.
+
+</Q>
+
+<Q ask="Does a higher score mean customers are happier?">
+
+No. It means the assistant did better on these cases by this check. Real conversations will include questions you never listed, so feed real failures back into the set. Traces of live traffic are where you find them.
+
+</Q>
+
+</Questions>
