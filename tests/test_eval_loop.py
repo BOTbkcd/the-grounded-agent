@@ -3,7 +3,7 @@ from snippets.foundations.eval_loop import AFTER, BEFORE, cases, compare, run_ev
 
 def test_every_case_has_a_reply_before_and_after():
     questions = {question for question, _ in cases}
-    assert len(cases) == 20
+    assert len(cases) == 6
     assert set(BEFORE) == questions
     assert set(AFTER) == questions
 
@@ -14,22 +14,21 @@ def test_run_eval_returns_the_questions_whose_reply_misses_the_expected_text():
     assert run_eval(replies.__getitem__, cases_) == ["b?"]
 
 
-def test_the_comparison_shows_three_fixed_and_five_broken(capsys):
-    before, after, fixed, broken = compare()
-    assert len(cases) - len(before) == 17
-    assert len(cases) - len(after) == 15
-    assert len(fixed) == 3
-    assert len(broken) == 5
-    out = capsys.readouterr().out.splitlines()
-    assert out[:2] == ["17", "15"]
+def test_the_comparison_prints_five_then_three(capsys):
+    compare()
+    assert capsys.readouterr().out.splitlines() == ["5", "3"]
 
 
-def test_the_checked_cases_look_better_after():
-    # The three cases the page reads by eye: all pass after the change.
-    for question in (
-        "Can I send back the tent I ordered 3 weeks ago?",
-        "How long does standard shipping take?",
-        "When will I get my refund?",
-    ):
-        expected = dict(cases)[question]
-        assert expected.lower() in AFTER[question].lower()
+def test_the_verdicts_match_the_table_on_the_page():
+    before, after = compare()
+    verdicts = [
+        (question not in before, question not in after) for question, _ in cases
+    ]
+    assert verdicts == [
+        (False, True),  # the tent question: fixed
+        (True, True),  # standard shipping
+        (True, True),  # refund
+        (True, False),  # price-match: broken
+        (True, False),  # student discount: broken
+        (True, False),  # Australia: broken
+    ]

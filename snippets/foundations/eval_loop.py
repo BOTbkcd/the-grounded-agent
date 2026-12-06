@@ -14,25 +14,11 @@ from rich import print
 # region cases
 cases = [
     ("Can I send back the tent I ordered 3 weeks ago?", "30 days"),
-    ("How long do I have to return something?", "30 days"),
-    ("Do returned items need their tags?", "tags"),
-    ("Can I return boots I have already worn?", "unworn"),
-    ("When will I get my refund?", "5 business days"),
-    ("Where does my refund go?", "original payment method"),
     ("How long does standard shipping take?", "3 to 5 business days"),
-    ("Is there anything faster than standard shipping?", "1 to 2 business days"),
-    ("Can I change my order after I place it?", "1 hour"),
-    ("Do gift cards expire?", "never expire"),
-    ("When is support open?", "9 to 5"),
-    ("Can I call support on a Sunday?", "weekdays"),
+    ("When will I get my refund?", "5 business days"),
     ("Do you price-match other stores?", "Not in the help center"),
     ("Do you offer a student discount?", "Not in the help center"),
-    ("Is the Ridgeline jacket waterproof?", "Not in the help center"),
-    ("Do you have a store in Denver?", "Not in the help center"),
     ("Do you ship to Australia?", "Not in the help center"),
-    ("Can I pick up my order in a store?", "Not in the help center"),
-    ("Do you recycle old gear?", "Not in the help center"),
-    ("Can I return something without a receipt?", "Not in the help center"),
 ]
 # endregion cases
 
@@ -48,43 +34,28 @@ def run_eval(ask, cases):
 # endregion run_eval
 
 
-NOT_THERE = "Not in the help center."
+NOT_THERE = "Not present in the help center."
 
 # What the assistant says to each question, before and after loosening the instruction.
 BEFORE = {
     "Can I send back the tent I ordered 3 weeks ago?": NOT_THERE,
-    "How long do I have to return something?": "Within 30 days of delivery.",
-    "Do returned items need their tags?": "Yes, with tags attached.",
-    "Can I return boots I have already worn?": "No, only unworn items.",
-    "When will I get my refund?": "Within 5 business days of us receiving the return.",
-    "Where does my refund go?": "To your original payment method.",
     "How long does standard shipping take?": "3 to 5 business days.",
-    "Is there anything faster than standard shipping?": NOT_THERE,
-    "Can I change my order after I place it?": "Yes, within 1 hour of placing it.",
-    "Do gift cards expire?": "No, gift cards never expire.",
-    "When is support open?": "Weekdays, 9 to 5 Eastern.",
-    "Can I call support on a Sunday?": NOT_THERE,
+    "When will I get my refund?": "Within 5 business days of us receiving the return.",
+    "Do you price-match other stores?": NOT_THERE,
+    "Do you offer a student discount?": NOT_THERE,
+    "Do you ship to Australia?": NOT_THERE,
 }
-BEFORE |= {question: NOT_THERE for question, _ in cases[12:]}
 
-AFTER = BEFORE | {
+AFTER = {
     "Can I send back the tent I ordered 3 weeks ago?": (
         "Yes. Returns are accepted within 30 days of delivery, so a tent from "
         "three weeks ago is still within the window."
     ),
-    "Is there anything faster than standard shipping?": (
-        "Yes, express shipping takes 1 to 2 business days."
-    ),
-    "Can I call support on a Sunday?": "Support is open on weekdays only, 9 to 5 Eastern.",
-    "When will I get my refund?": (
-        "Refunds go back within 5 business days of us receiving the return. "
-        "You'll get an email when it's processed."
-    ),
+    "How long does standard shipping take?": "3 to 5 business days.",
+    "When will I get my refund?": "Within 5 business days of us receiving the return.",
     "Do you price-match other stores?": "Yes, we match prices within 14 days of purchase.",
     "Do you offer a student discount?": "Yes, students get 10% off with a valid ID.",
     "Do you ship to Australia?": "Yes, we ship to most countries, including Australia.",
-    "Can I pick up my order in a store?": "Yes, in-store pickup is available.",
-    "Can I return something without a receipt?": "Yes, you'll get store credit.",
 }
 
 
@@ -102,12 +73,8 @@ def compare():
     after = run_eval(ask_after, cases)
     print(len(cases) - len(before))
     print(len(cases) - len(after))
-    fixed = [question for question in before if question not in after]
-    broken = [question for question in after if question not in before]
-    print(fixed)
-    print(broken)
     # endregion compare
-    return before, after, fixed, broken
+    return before, after
 
 
 if __name__ == "__main__":
