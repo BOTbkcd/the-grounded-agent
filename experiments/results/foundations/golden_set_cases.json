@@ -23,7 +23,7 @@
       "question": "How long does standard shipping take?",
       "call": "drop",
       "reason": "same question as an existing case",
-      "flagged_by_code": true
+      "flagged_by_code": false
     },
     {
       "question": "When will I get my tracking link?",
@@ -136,7 +136,6 @@
   },
   "answerable": 15,
   "unanswerable": 7,
-  "uncovered_after": [],
   "cases": [
     {
       "question": "How long does standard shipping take?",

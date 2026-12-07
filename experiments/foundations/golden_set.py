@@ -2,9 +2,7 @@
 
 Not an experiment: one model call (the generation the page shows) and the checks the
 page runs on its result. Writes experiments/results/foundations/golden_set.json with the
-run date and versions. The cases it checks against are the ones that exist before any
-generated case is added (data/fernhill/cases.jsonl, source other than "generated").
-
+run date and versions. 
 Run: uv run python -m experiments.foundations.golden_set
 Needs OPENAI_API_KEY. Makes one model call.
 """
@@ -23,10 +21,8 @@ from snippets.foundations.golden_set import (
     check_drafts,
     check_made_up,
     generate,
-    load_cases,
-    load_help_center,
+    help_center,
     made_up_drafts,
-    uncovered,
 )
 
 os.environ.setdefault("COLUMNS", "100")  # rich wraps recorded output at this width
@@ -50,11 +46,7 @@ def printed(fn, *args):
 
 
 def run() -> dict:
-    os.chdir(ROOT)  # the page code opens data/fernhill/... from the repo root
-    help_center = load_help_center()
-    seed = [c for c in load_cases() if c["source"] != "generated"]
     drafts = generate(help_center)
-    known = [c["question"] for c in seed]
     return {
         "run_date": date.today().isoformat(),
         "versions": {
@@ -63,13 +55,9 @@ def run() -> dict:
             "model": model("chat").id,
         },
         "first_attempt": FIRST_ATTEMPT,
-        "seed_cases": len(seed),
-        "uncovered_before": [line.split(":")[0] for line in uncovered(seed, help_center)],
-        "made_up_checks": printed(check_made_up, made_up_drafts(), help_center, seed),
-        "drafts": [
-            {**d.model_dump(), "problems": check_draft(d, help_center, known)} for d in drafts
-        ],
-        "draft_checks": printed(check_drafts, drafts, help_center, seed),
+        "made_up_checks": printed(check_made_up, made_up_drafts(), help_center),
+        "drafts": [{**d.model_dump(), "problems": check_draft(d, help_center)} for d in drafts],
+        "draft_checks": printed(check_drafts, drafts, help_center),
     }
 
 

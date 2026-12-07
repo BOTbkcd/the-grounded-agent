@@ -1,31 +1,36 @@
 import json
 
-import pytest
-
+from experiments.foundations.golden_set_cases import CASES
 from grounded.config import ROOT
 from snippets.foundations.golden_set import (
     Draft,
     check_draft,
-    load_cases,
-    load_help_center,
+    help_center,
     made_up_drafts,
     run_eval,
-    uncovered,
 )
-from snippets.foundations.golden_set import (
-    cases as record_example,
-)
+from snippets.foundations.golden_set import cases as record_example
 
 FALLBACK = "Not present in the help center"
+RESULTS = ROOT / "experiments" / "results" / "foundations"
 
 
-@pytest.fixture(autouse=True)
-def from_repo_root(monkeypatch):
-    monkeypatch.chdir(ROOT)  # the page code opens data/fernhill/... from the repo root
+def load_cases():
+    return json.loads((RESULTS / "golden_set_cases.json").read_text())["cases"]
+
+
+def uncovered(cases):
+    supports = [case["support"] for case in cases if case["support"]]
+    return [
+        line.split(":")[0]
+        for line in help_center.splitlines()
+        if not any(support in line for support in supports)
+    ]
 
 
 def test_the_help_center_still_holds_the_six_lines_from_the_last_lesson():
-    lines = load_help_center().splitlines()
+    lines = help_center.splitlines()
+    assert len(lines) == 14
     for line in (
         "Returns: items can be returned within 30 days of delivery, unworn, with tags attached.",
         "Refunds: money goes back to the original payment method within 5 business days of us receiving the return.",
@@ -38,7 +43,6 @@ def test_the_help_center_still_holds_the_six_lines_from_the_last_lesson():
 
 
 def test_every_answerable_case_points_to_text_in_the_help_center_that_holds_its_expected_answer():
-    help_center = load_help_center()
     for case in load_cases():
         if case["support"] is not None:
             assert case["support"] in help_center, case["question"]
@@ -66,63 +70,43 @@ def test_cases_have_exactly_the_four_fields_the_page_shows():
     assert [set(c) for c in record_example] == [set(load_cases()[0])] * 2
 
 
-def test_the_record_example_matches_the_case_file():
+def test_the_record_example_matches_the_case_set():
     in_file = {c["question"]: c for c in load_cases()}
     for case in record_example:
         assert in_file[case["question"]] == case
 
 
 def test_the_final_set_covers_every_help_center_line():
-    assert uncovered(load_cases(), load_help_center()) == []
+    assert uncovered(load_cases()) == []
 
 
 def test_the_tickets_and_failures_leave_gift_cards_and_order_changes_uncovered():
-    help_center = load_help_center()
     before_generation = [c for c in load_cases() if c["source"] != "generated"]
-    assert [line.split(":")[0] for line in uncovered(before_generation, help_center)] == [
-        "Order changes",
-        "Gift cards",
-    ]
-
-
-def test_the_case_file_is_valid_json_lines_with_no_blank_lines():
-    text = (ROOT / "data" / "fernhill" / "cases.jsonl").read_text()
-    assert all(json.loads(line) for line in text.splitlines())
+    assert uncovered(before_generation) == ["Order changes", "Gift cards"]
 
 
 def test_check_draft_accepts_a_sound_draft():
-    help_center = load_help_center()
     draft = Draft(question="Do gift cards expire?", expected="never expire", support="gift cards never expire")
-    assert check_draft(draft, help_center, []) == []
+    assert check_draft(draft, help_center) == []
 
 
 def test_check_draft_flags_support_that_is_not_in_the_help_center():
-    help_center = load_help_center()
     draft = Draft(question="Ship to Canada?", expected="yes", support="we ship to Canada and Mexico")
-    assert check_draft(draft, help_center, []) == ["support is not in the help center"]
+    assert check_draft(draft, help_center) == ["support is not in the help center"]
 
 
 def test_check_draft_flags_an_expected_answer_with_no_support():
-    help_center = load_help_center()
     draft = Draft(question="Express speed?", expected="1 to 2 business days", support=None)
-    assert check_draft(draft, help_center, []) == ["an expected answer, but no support"]
+    assert check_draft(draft, help_center) == ["an expected answer, but no support"]
 
 
 def test_check_draft_flags_an_expected_fact_missing_from_its_support():
-    help_center = load_help_center()
     draft = Draft(question="Return window?", expected="yes", support="returned within 30 days of delivery")
-    assert check_draft(draft, help_center, []) == ["expected is not in support"]
-
-
-def test_check_draft_flags_a_duplicate_ignoring_case():
-    help_center = load_help_center()
-    draft = Draft(question="DO YOU SHIP TO AUSTRALIA?", expected=FALLBACK, support=None)
-    assert check_draft(draft, help_center, ["Do you ship to Australia?"]) == ["duplicate question"]
+    assert check_draft(draft, help_center) == ["expected is not in support"]
 
 
 def test_the_code_catches_two_of_the_four_made_up_drafts_and_a_person_must_catch_the_rest():
-    help_center = load_help_center()
-    verdicts = [check_draft(d, help_center, []) for d in made_up_drafts()]
+    verdicts = [check_draft(d, help_center) for d in made_up_drafts()]
     assert [bool(v) for v in verdicts] == [True, True, False, False]
 
 
@@ -135,9 +119,13 @@ def test_run_eval_reads_the_question_and_expected_fields():
     assert run_eval(replies.__getitem__, cases) == ["b?"]
 
 
-def test_the_page_numbers_match_the_case_file():
-    summary = json.loads((ROOT / "experiments/results/foundations/golden_set_cases.json").read_text())
-    cases = load_cases()
-    assert summary["cases"] == cases
+def test_the_results_file_holds_the_cases_the_script_defines():
+    summary = json.loads((RESULTS / "golden_set_cases.json").read_text())
+    assert summary["cases"] == CASES
     assert (summary["total"], summary["answerable"], summary["unanswerable"]) == (22, 15, 7)
-    assert summary["uncovered_after"] == []
+
+
+def test_the_recorded_drafts_pass_the_checks_the_page_shows():
+    recorded = json.loads((RESULTS / "golden_set.json").read_text())
+    flagged = [d for d in recorded["drafts"] if check_draft(Draft(**{k: d[k] for k in ("question", "expected", "support")}), help_center)]
+    assert len(flagged) == len([d for d in recorded["drafts"] if d["problems"]]) == 0

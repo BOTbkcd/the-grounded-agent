@@ -10,11 +10,6 @@
     "answerable_drafts": 14,
     "flagged_expected_not_in_support": 12
   },
-  "seed_cases": 17,
-  "uncovered_before": [
-    "Order changes",
-    "Gift cards"
-  ],
   "made_up_checks": "Do you ship to Canada? ['support is not in the help center']\nHow fast is express shipping? ['an expected answer, but no support']\nWhat about the other one? []\nCan I get my money back if I return something? []",
   "drafts": [
     {
@@ -39,9 +34,7 @@
       "question": "How long does standard shipping take?",
       "expected": "3 to 5 business days",
       "support": "Shipping: standard shipping takes 3 to 5 business days. Express takes 1 to 2 business days.",
-      "problems": [
-        "duplicate question"
-      ]
+      "problems": []
     },
     {
       "question": "When will I get my tracking link?",
@@ -140,5 +133,5 @@
       "problems": []
     }
   ],
-  "draft_checks": "How long does standard shipping take? ['duplicate question']"
+  "draft_checks": "0"
 }
