@@ -1,0 +1,144 @@
+{
+  "run_date": "2026-12-07",
+  "versions": {
+    "langchain-openai": "1.7.4",
+    "langchain-core": "1.8.0",
+    "model": "gpt-6-luna"
+  },
+  "first_attempt": {
+    "asked_for": "the short fact a correct reply must contain",
+    "answerable_drafts": 14,
+    "flagged_expected_not_in_support": 12
+  },
+  "seed_cases": 17,
+  "uncovered_before": [
+    "Order changes",
+    "Gift cards"
+  ],
+  "made_up_checks": "Do you ship to Canada? ['support is not in the help center']\nHow fast is express shipping? ['an expected answer, but no support']\nWhat about the other one? []\nCan I get my money back if I return something? []",
+  "drafts": [
+    {
+      "question": "How long do I have to return something?",
+      "expected": "within 30 days of delivery",
+      "support": "Returns: items can be returned within 30 days of delivery, unworn, with tags attached.",
+      "problems": []
+    },
+    {
+      "question": "How long does a refund take after you get my return?",
+      "expected": "within 5 business days",
+      "support": "Refunds: money goes back to the original payment method within 5 business days of us receiving the return.",
+      "problems": []
+    },
+    {
+      "question": "Can I exchange an item for a different size?",
+      "expected": "another size or color",
+      "support": "Exchanges: swap an item for another size or color within 30 days of delivery. The new item ships when we receive the old one.",
+      "problems": []
+    },
+    {
+      "question": "How long does standard shipping take?",
+      "expected": "3 to 5 business days",
+      "support": "Shipping: standard shipping takes 3 to 5 business days. Express takes 1 to 2 business days.",
+      "problems": [
+        "duplicate question"
+      ]
+    },
+    {
+      "question": "When will I get my tracking link?",
+      "expected": "a tracking link is emailed",
+      "support": "Tracking: a tracking link is emailed when your order ships.",
+      "problems": []
+    },
+    {
+      "question": "What should I do if tracking says delivered but my package isn't here?",
+      "expected": "within 7 days",
+      "support": "Lost packages: if tracking says delivered but nothing arrived, contact us within 7 days and we will investigate.",
+      "problems": []
+    },
+    {
+      "question": "What do I need to send if my item arrives damaged?",
+      "expected": "a photo",
+      "support": "Damaged items: send us a photo within 14 days of delivery and we replace the item at no cost.",
+      "problems": []
+    },
+    {
+      "question": "How long do I have to change my order?",
+      "expected": "within 1 hour",
+      "support": "Order changes: you can change an order within 1 hour of placing it.",
+      "problems": []
+    },
+    {
+      "question": "How soon is store pickup ready?",
+      "expected": "2 hours after you place",
+      "support": "Store pickup: free pickup at our Boston store, ready 2 hours after you place an order.",
+      "problems": []
+    },
+    {
+      "question": "Can I pay with PayPal?",
+      "expected": "PayPal",
+      "support": "Payment: we accept Visa, Mastercard, American Express and PayPal.",
+      "problems": []
+    },
+    {
+      "question": "Do gift cards expire?",
+      "expected": "never expire",
+      "support": "Gift cards: gift cards never expire.",
+      "problems": []
+    },
+    {
+      "question": "How long is the warranty on tents?",
+      "expected": "2-year warranty",
+      "support": "Warranty: tents and sleeping bags carry a 2-year warranty against manufacturing defects.",
+      "problems": []
+    },
+    {
+      "question": "What temperature should I wash a waterproof jacket at?",
+      "expected": "30 degrees",
+      "support": "Care: wash waterproof jackets at 30 degrees with a technical detergent, and skip fabric softener.",
+      "problems": []
+    },
+    {
+      "question": "What are your support hours?",
+      "expected": "weekdays, 9 to 5 Eastern",
+      "support": "Support: weekdays, 9 to 5 Eastern.",
+      "problems": []
+    },
+    {
+      "question": "Can I return an item without its tags?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "problems": []
+    },
+    {
+      "question": "Do I have to pay for return shipping?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "problems": []
+    },
+    {
+      "question": "Do you ship internationally?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "problems": []
+    },
+    {
+      "question": "Where is your Boston store located?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "problems": []
+    },
+    {
+      "question": "Can I use two payment methods on one order?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "problems": []
+    },
+    {
+      "question": "Does the warranty cover accidental damage?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "problems": []
+    }
+  ],
+  "draft_checks": "How long does standard shipping take? ['duplicate question']"
+}

@@ -217,6 +217,10 @@ body {
   counter-reset: aside;
 }
 
+.theme-doc-markdown p + ul {
+  margin-top: -0.5rem;
+}
+
 /* Pagination nav aligns with the article card. */
 .docs-doc-page .pagination-nav {
   max-width: var(--article-width);
@@ -352,8 +356,10 @@ body {
 
 .theme-code-block [class*='codeBlockTitle_'] {
   color: var(--fd-muted-foreground);
-  font-family: var(--ifm-font-family-monospace);
+  /* font-family: var(--ifm-font-family-monospace); */
   border-bottom: 1px solid var(--fd-border);
+  padding: 0.65rem var(--ifm-pre-padding) !important;
+  font-family: 'Annotation Mono' !important;
 }
 
 .theme-code-block pre {

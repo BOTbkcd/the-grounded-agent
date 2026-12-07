@@ -1,0 +1,274 @@
+{
+  "run_date": "2026-12-07",
+  "decisions": [
+    {
+      "question": "How long do I have to return something?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "How long does a refund take after you get my return?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Can I exchange an item for a different size?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "How long does standard shipping take?",
+      "call": "drop",
+      "reason": "same question as an existing case",
+      "flagged_by_code": true
+    },
+    {
+      "question": "When will I get my tracking link?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "What should I do if tracking says delivered but my package isn't here?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "What do I need to send if my item arrives damaged?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "How long do I have to change my order?",
+      "call": "keep",
+      "reason": "covers Order changes, which had no case",
+      "flagged_by_code": false
+    },
+    {
+      "question": "How soon is store pickup ready?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Can I pay with PayPal?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Do gift cards expire?",
+      "call": "keep",
+      "reason": "covers Gift cards, which had no case",
+      "flagged_by_code": false
+    },
+    {
+      "question": "How long is the warranty on tents?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "What temperature should I wash a waterproof jacket at?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "What are your support hours?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Can I return an item without its tags?",
+      "call": "fix",
+      "reason": "the help center does answer it: tags must be attached",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Do I have to pay for return shipping?",
+      "call": "drop",
+      "reason": "repeats a case we already have",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Do you ship internationally?",
+      "call": "drop",
+      "reason": "a looser version of the Australia case",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Where is your Boston store located?",
+      "call": "fix",
+      "reason": "\"where\" could be answered \"Boston\"; asking for the street address is clearly absent",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Can I use two payment methods on one order?",
+      "call": "keep",
+      "reason": "the help center says nothing about splitting payment",
+      "flagged_by_code": false
+    },
+    {
+      "question": "Does the warranty cover accidental damage?",
+      "call": "drop",
+      "reason": "ambiguous: the help center says only manufacturing defects",
+      "flagged_by_code": false
+    }
+  ],
+  "calls": {
+    "drop": 15,
+    "keep": 3,
+    "fix": 2
+  },
+  "total": 22,
+  "by_source": {
+    "guess": 5,
+    "failure": 2,
+    "ticket": 10,
+    "generated": 5
+  },
+  "answerable": 15,
+  "unanswerable": 7,
+  "uncovered_after": [],
+  "cases": [
+    {
+      "question": "How long does standard shipping take?",
+      "expected": "3 to 5 business days",
+      "support": "standard shipping takes 3 to 5 business days",
+      "source": "guess"
+    },
+    {
+      "question": "When will I get my refund?",
+      "expected": "5 business days",
+      "support": "within 5 business days of us receiving the return",
+      "source": "guess"
+    },
+    {
+      "question": "Do you price-match other stores?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "guess"
+    },
+    {
+      "question": "Do you offer a student discount?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "guess"
+    },
+    {
+      "question": "Do you ship to Australia?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "guess"
+    },
+    {
+      "question": "Can I send back the tent I ordered 3 weeks ago?",
+      "expected": "30 days",
+      "support": "returned within 30 days of delivery",
+      "source": "failure"
+    },
+    {
+      "question": "Is return shipping free?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "failure"
+    },
+    {
+      "question": "ordered the tent 3 wks ago, wrong size. can i swap it for a bigger one?",
+      "expected": "30 days",
+      "support": "swap an item for another size or color within 30 days of delivery",
+      "source": "ticket"
+    },
+    {
+      "question": "tracking says delivered but theres nothing on my porch",
+      "expected": "7 days",
+      "support": "contact us within 7 days",
+      "source": "ticket"
+    },
+    {
+      "question": "jacket arrived with a ripped seam, what do i do",
+      "expected": "photo",
+      "support": "send us a photo within 14 days of delivery",
+      "source": "ticket"
+    },
+    {
+      "question": "do you take paypal",
+      "expected": "PayPal",
+      "support": "we accept Visa, Mastercard, American Express and PayPal",
+      "source": "ticket"
+    },
+    {
+      "question": "never got a tracking number for my order",
+      "expected": "when your order ships",
+      "support": "a tracking link is emailed when your order ships",
+      "source": "ticket"
+    },
+    {
+      "question": "can i just pick up my order at the store?",
+      "expected": "2 hours",
+      "support": "ready 2 hours after you place an order",
+      "source": "ticket"
+    },
+    {
+      "question": "how do i wash my rain jacket",
+      "expected": "30 degrees",
+      "support": "wash waterproof jackets at 30 degrees with a technical detergent",
+      "source": "ticket"
+    },
+    {
+      "question": "is the sleeping bag under warranty",
+      "expected": "2-year",
+      "support": "carry a 2-year warranty against manufacturing defects",
+      "source": "ticket"
+    },
+    {
+      "question": "is anyone there on friday afternoon",
+      "expected": "9 to 5",
+      "support": "weekdays, 9 to 5 Eastern",
+      "source": "ticket"
+    },
+    {
+      "question": "do you do gift wrapping",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "ticket"
+    },
+    {
+      "question": "How long do I have to change my order?",
+      "expected": "within 1 hour",
+      "support": "you can change an order within 1 hour of placing it",
+      "source": "generated"
+    },
+    {
+      "question": "Do gift cards expire?",
+      "expected": "never expire",
+      "support": "gift cards never expire",
+      "source": "generated"
+    },
+    {
+      "question": "Can I return an item without its tags?",
+      "expected": "tags attached",
+      "support": "unworn, with tags attached",
+      "source": "generated"
+    },
+    {
+      "question": "What is the street address of your Boston store?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "generated"
+    },
+    {
+      "question": "Can I use two payment methods on one order?",
+      "expected": "Not present in the help center",
+      "support": null,
+      "source": "generated"
+    }
+  ]
+}

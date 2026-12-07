@@ -24,7 +24,6 @@ dev = ["pytest==9.2.0", "ruff==0.17.5"]
 
 [project.scripts]
 check-setup = "grounded.check:main"
-fetch-data = "grounded.data:fetch_main"
 
 [build-system]
 requires = ["hatchling"]

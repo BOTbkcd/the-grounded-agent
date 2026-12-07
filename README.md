@@ -10,10 +10,9 @@ Spotted a mistake or want a topic covered? Open an issue. See
 
 ## Layout
 - `docs/` the book
-- `grounded/` shared Python code (config, data loading, embedding cache)
+- `grounded/` shared Python code (config, model names, embedding cache)
 - `snippets/` tested code shown in the pages
 - `experiments/` scripts behind each measured claim
-- `data/` the RepliQA split and the model versions file
 - `plugins/` the code-import plugin for the site
 
 ## Run the code
@@ -46,10 +45,6 @@ instead of stopping at the first.
 All measured results use the models set in `.env.example`, so numbers stay
 comparable between pages. Set the same variable in `.env` to override one for
 your own runs.
-
-The corpus is one split of RepliQA, already in `data/repliqa/`; see
-[data/NOTICE](./data/NOTICE). To rebuild it from the source at the pinned
-revision, run `uv run fetch-data`.
 
 ## Run the site locally
 ```bash

@@ -110,9 +110,7 @@ export default function CodeBlockWrapper(props: Props): ReactNode {
               codeRef.current?.querySelector('pre')?.getBoundingClientRect().height ?? null;
             setExpanded((value) => !value);
           }}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-            <path d={expanded ? 'M7 14l5-5 5 5' : 'M7 10l5 5 5-5'} />
-          </svg>
+          <span className={styles.toggleIcon} aria-hidden="true" />
         </button>
       )}
     </div>
