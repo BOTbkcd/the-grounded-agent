@@ -78,34 +78,6 @@ def generate(help_center):
   return drafts
 
 
-def made_up_drafts():
-  # region made_up_drafts
-  made_up = [
-    Draft(
-      question="Do you ship to Canada?",
-      expected="yes",
-      support="we ship to Canada and Mexico",
-    ),
-    Draft(
-      question="How fast is express shipping?",
-      expected="1 to 2 business days",
-      support=None,
-    ),
-    Draft(
-      question="What about the other one?",
-      expected="30 days",
-      support="returned within 30 days of delivery",
-    ),
-    Draft(
-      question="Can I get my money back if I return something?",
-      expected="Not present in the help center",
-      support=None,
-    ),
-  ]
-  # endregion made_up_drafts
-  return made_up
-
-
 # region check_draft
 def check_draft(draft, help_center):
   problems = []
@@ -121,12 +93,6 @@ def check_draft(draft, help_center):
 
 # endregion check_draft
 
-
-def check_made_up(made_up, help_center):
-  # region check_made_up
-  for draft in made_up:
-    print(draft.question, check_draft(draft, help_center))
-  # endregion check_made_up
 
 
 def check_drafts(drafts, help_center):
@@ -150,7 +116,6 @@ def run_eval(ask, cases):
 
 
 def main():
-  check_made_up(made_up_drafts(), help_center)
   check_drafts(generate(help_center), help_center)
 
 

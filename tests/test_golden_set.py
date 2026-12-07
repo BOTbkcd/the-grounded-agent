@@ -6,7 +6,6 @@ from snippets.foundations.golden_set import (
     Draft,
     check_draft,
     help_center,
-    made_up_drafts,
     run_eval,
 )
 from snippets.foundations.golden_set import cases as record_example
@@ -104,10 +103,6 @@ def test_check_draft_flags_an_expected_fact_missing_from_its_support():
     draft = Draft(question="Return window?", expected="yes", support="returned within 30 days of delivery")
     assert check_draft(draft, help_center) == ["expected is not in support"]
 
-
-def test_the_code_catches_two_of_the_four_made_up_drafts_and_a_person_must_catch_the_rest():
-    verdicts = [check_draft(d, help_center) for d in made_up_drafts()]
-    assert [bool(v) for v in verdicts] == [True, True, False, False]
 
 
 def test_run_eval_reads_the_question_and_expected_fields():

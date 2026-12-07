@@ -10,7 +10,6 @@
     "answerable_drafts": 14,
     "flagged_expected_not_in_support": 12
   },
-  "made_up_checks": "Do you ship to Canada? ['support is not in the help center']\nHow fast is express shipping? ['an expected answer, but no support']\nWhat about the other one? []\nCan I get my money back if I return something? []",
   "drafts": [
     {
       "question": "How long do I have to return something?",

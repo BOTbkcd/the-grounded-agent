@@ -12,7 +12,6 @@ import ex from '@site/experiments/results/foundations/golden_set.json';
 import cs from '@site/experiments/results/foundations/golden_set_cases.json';
 
 export const flagged = ex.drafts.filter((d) => d.problems.length > 0).length;
-export const repeats = cs.decisions.filter((d) => d.reason === 'repeats a case we already have').length;
 
 # Building a golden set
 
@@ -121,7 +120,7 @@ Next, we pass `help_center` to our model with explicit formatting constraints:
 </Annotated
 >
 
-Here are four of the twenty drafts it returned:
+Here are five of the twenty drafts it returned:
 
 | Question | Expected | Support |
 | --- | --- | --- |
@@ -129,6 +128,7 @@ Here are four of the twenty drafts it returned:
 | {ex.drafts[10].question} | {ex.drafts[10].expected} | {ex.drafts[10].support ?? 'none'} |
 | {ex.drafts[14].question} | {ex.drafts[14].expected} | {ex.drafts[14].support ?? 'none'} |
 | {ex.drafts[17].question} | {ex.drafts[17].expected} | {ex.drafts[17].support ?? 'none'} |
+| {ex.drafts[19].question} | {ex.drafts[19].expected} | {ex.drafts[19].support ?? 'none'} |
 
 Notice two things about the generated output. First, `support` holds the entire help center line, not just the clause that answers the question. We trim these when a draft becomes a case. Second, despite being told to write "the way a customer types in a chat window," every question is grammatically complete, capitalized, and polite. Real tickets are much messier, which is why synthetic drafts supplement real logs rather than replace them.
 
@@ -136,77 +136,40 @@ Notice two things about the generated output. First, `support` holds the entire 
 
 ## Check the drafts
 
-Hugging Face's [RAG evaluation cookbook](https://huggingface.co/learn/cookbook/en/rag_evaluation) uses an LLM-as-a-judge to score synthetic questions from 1 to 5 on three criteria. They are *groundedness* (can the source text answer it?), *relevance* (would real users ask it?), and *stand-alone clarity* (does it make sense without prior conversation history?). Questions pass only if they score 4 or higher on all three, typically filtering out roughly half of the generated batch.
+A draft isn't a case until it has been checked. Deterministic code catches drafts that contradict the source text, while a human evaluates semantic quality. `check_draft` catches the mechanical errors and returns a list of problems, empty when it finds none:
 
-We split this quality gate between deterministic code and human review: code catches structural and string-matching errors, while a human evaluates semantic nuance. To see where code stops and human judgment begins, consider four hypothetical drafts:
-
-```python file=snippets/foundations/golden_set.py#made_up_drafts
-```
-
-<Q pause ask="Which of the four drafts can a program catch without reading the question?">
-
-Two: the first and the second. The first names a support line that isn't in the help center, and the second gives an expected answer with no support. A program can compare strings. It can't see that "What about the other one?" only makes sense inside a conversation. It also can't see that the fourth question, marked unanswerable, is answered by the Refunds line: money goes back after a return.
-
-</Q>
-
-Implement the automated checks in `check_draft`. It returns a list of problems, empty when it finds none:
+<Annotated notes={[
+  {line: 3, text: 'Unanswerable drafts must expect the exact fallback phrase.'},
+  {line: 6, text: <>Cited <code>support</code> text must appear verbatim in <code>help_center</code>.</>},
+  {line: 8, text: <>The <code>expected</code> substring must appear inside <code>support</code>.</>},
+]}>
 
 ```python file=snippets/foundations/golden_set.py#check_draft
 ```
 
-Each branch enforces one invariant:
+</Annotated>
 
-* **Lines 3–5:** Unanswerable drafts (`support is None`) must expect the exact fallback phrase.
-* **Lines 6–7:** Cited `support` text must appear verbatim in `help_center`.
-* **Lines 8–9:** The `expected` substring must appear inside `support` (case-insensitive).
-
-Run `check_draft` against our four hypothetical examples. The `help_center` string from earlier is the source text:
-
-```python file=snippets/foundations/golden_set.py#check_made_up
-```
-
-<CodeBlock language="text" title="Output">{ex.made_up_checks}</CodeBlock>
-
-An empty list `[]` means the draft passed all automated checks. <Underline>Code catches drafts that contradict the source text; only a human catches drafts that are ambiguous, context-dependent, or semantically mislabeled.</Underline> Every draft that passes `check_draft` must therefore pass three human review questions:
-
-1. **Ground truth:** Does the help center actually answer this question, or is the model's label wrong?
-2. **Self-contained:** Does the question make sense on its own without prior chat history?
-3. **Value:** Would a real customer ask this, and does it test something distinct from our existing cases?
-
-Now run `check_draft` on the 20 real drafts generated by the model, and print how many it flags:
+This is the check that rejected most of the first prompt's drafts. Now run it on the 20 drafts from the final prompt and count the failures:
 
 ```python file=snippets/foundations/golden_set.py#check_drafts
 ```
 
 <CodeBlock language="text" title="Output">{ex.draft_checks}</CodeBlock>
 
-The script flagged {flagged} of the 20 drafts. That looks clean on the surface, but reviewing the remaining drafts against our three questions eliminated most of the batch: I kept {cs.calls.keep}, fixed {cs.calls.fix}, and dropped {cs.calls.drop}. Here are the drafts that made the cut:
+The code flagged {flagged} of the 20 drafts, which looks clean. But a program can only compare strings. <Underline>Code catches drafts that contradict the source text; only a human catches drafts that are ambiguous, context-dependent, or semantically mislabeled.</Underline> Every draft must therefore pass three human checks:
 
-| Draft | Call | Why |
-| --- | --- | --- |
-| {cs.decisions[7].question} | {cs.decisions[7].call} | {cs.decisions[7].reason} |
-| {cs.decisions[10].question} | {cs.decisions[10].call} | {cs.decisions[10].reason} |
-| {cs.decisions[14].question} | {cs.decisions[14].call} | {cs.decisions[14].reason} |
-| {cs.decisions[17].question} | {cs.decisions[17].call} | {cs.decisions[17].reason} |
-| {cs.decisions[18].question} | {cs.decisions[18].call} | {cs.decisions[18].reason} |
+1. **Ground truth:** Does the help center actually answer this question, or is the model's label wrong?
+2. **Self-contained:** Does the question make sense on its own without prior chat history?
+3. **Value:** Would a real customer ask this, and does it test something distinct from our existing cases?
 
-{repeats} of the {cs.calls.drop} rejected drafts repeated an existing case, often in different words, while testing the same policy. The code has no rule for repeats, so the review caught every one. Because both tickets and drafts derive from the same 14-line help center, heavy overlap is expected. This is a bigger share than the cookbook's "around half" because our tickets had already covered most of the ground. The batch added little beyond the two gaps and a few unanswerable questions.
+Reading the drafts against those three questions turned up three problems the code couldn't see:
 
-Three review decisions highlight why human oversight matters:
+* **A wrong label.** The model marked "Can I return an item without its tags?" unanswerable. But the Returns line says "unworn, with tags attached", so the help center does answer it. I fixed the case. Always verify the model's label against the source text.
+* **An ambiguous question.** An assistant could fairly answer "Boston" to "Where is your Boston store located?". I changed it to ask for the street address, which the help center never gives, so there is no room to disagree.
+* **An unclear case.** The Warranty line says only "manufacturing defects", so "Does the warranty cover accidental damage?" has no answer that two reviewers would agree on. I dropped it.
 
-* **Fixing a false negative:** The model labeled "Can I return an item without its tags?" as unanswerable, overlooking the Returns line ("unworn, with tags attached"). Never trust the model's ground-truth label without checking the source text.
-* **Tightening an ambiguous prompt:** "Where is your Boston store located?" is a poor unanswerable test because an assistant could accurately answer "Boston" using the Store pickup line. Rewriting it to ask for the street address, which is genuinely absent, removes ambiguity.
-* **Dropping an edge case:** I discarded "Does the warranty cover accidental damage?" While the Warranty line specifies "manufacturing defects", it does not explicitly state whether accidental damage is excluded. A good test case requires an answer that two human reviewers would unambiguously agree on.
+Automated checks enforce formatting and exact substring rules, while human review ensures every test case has an unambiguous ground truth. Together, they keep noise out of your golden set before a single evaluation runs.
 
-To promote the surviving drafts into the golden set, copy them into your case list with `"source": "generated"` and trim each `support` field from the full help center line down to the exact answering clause.
-
-<Aside>Substring matching still has blind spots. "Do gift cards expire?" expects "never expire", which fails a valid reply like "No, they don't expire." In the next lesson, we will replace substring checks with scorers that evaluate semantic meaning.</Aside>
-
-## The old cases need the same check
-
-Our validation rules apply retroactively to the cases we wrote by hand. In the last lesson, the tent return question expected "yes". Its `support` text is "returned within 30 days of delivery", which does not contain "yes", meaning the rule that `expected` must appear inside `support` would reject it.
-
-That failure exposes a real bug in our test design. If a broken assistant hallucinates "Yes, but only within 7 days", it contains "yes" and falsely passes the evaluation. Changing `expected` to "30 days" forces the assistant to state the actual policy constraint. <Underline>An expected answer should be a concrete fact copied from the support text, never a bare "yes" or "no".</Underline>
 
 <Note label="Best practice">
 
@@ -248,12 +211,8 @@ After reviewing the drafts, our golden set contains {cs.total} verified cases:
 
 {cs.unanswerable} of the {cs.total} cases are unanswerable: {cs.cases.filter((c) => c.source !== 'generated' && c.support === null).length} among the cases from tickets, failures and guesses, and {cs.cases.filter((c) => c.source === 'generated' && c.support === null).length} from the drafts. As we saw in the last lesson, a benchmark without unanswerable queries cannot catch a model that hallucinates answers when it should abstain. Every one of the 14 help center lines now has at least one case, which you can check in the table above.
 
-Is {cs.total} cases enough? It is plenty to catch major regressions, though too small to measure subtle improvements reliably. If an assistant passes 18 of {cs.total} cases (82%), the small sample size creates a wide margin of error: the true pass rate could plausibly lie anywhere between about 66% and 98%. In the statistics lesson, we will compute exact confidence intervals and determine sample sizes needed to distinguish two prompt versions.
+Is {cs.total} cases enough? It is plenty to catch major regressions, though too small to measure subtle improvements reliably. If an assistant passes 18 of {cs.total} cases (82%), the small sample size creates a wide margin of error: the true pass rate could plausibly lie anywhere between about 66% and 98%. 
 
-Update `run_eval` from the last lesson to read dictionary keys (`case["question"]` and `case["expected"]`) instead of unpacking tuples:
-
-```python file=snippets/foundations/golden_set.py#run_eval
-```
 
 ## Keeping the set honest
 
@@ -278,11 +237,6 @@ Update `run_eval` from the last lesson to read dictionary keys (`case["question"
 
 <Questions>
 
-<Q ask="Can the model write the expected answers too?">
-
-Yes, as long as you verify them. Here, the model generated `expected` and `support` alongside every question. That saves time, provided you run `check_draft` to verify the strings against the source text and have a human review the logic before accepting the case.
-
-</Q>
 
 <Q ask="How many cases do I need?">
 
@@ -292,14 +246,9 @@ Start with what you have once it is reviewed. I would take 20 human-verified cas
 
 <Q ask="What if I have no tickets yet?">
 
-Start by generating synthetic drafts against your documentation, then ask colleagues or early beta users to type questions naturally without coaching them. As Husain advises, do not wait for production traffic to build your first benchmark; simply replace synthetic guesses with real tickets as users arrive.
+Start by generating synthetic drafts against your documentation, then ask colleagues or early beta users to type questions naturally without coaching them. Do not wait for production traffic to build your first benchmark; simply replace synthetic guesses with real tickets as users arrive.
 
 </Q>
 
-<Q ask="Can I put real tickets in my repository?">
-
-Only after scrubbing all PII. If you cannot strip sensitive data reliably, store your golden set in private object storage or a database and fetch it at runtime. Just as the [tracing lesson](./tracing-with-langfuse.mdx) covers redacting sensitive fields before sending traces to Langfuse, treat your evaluation datasets with the same security hygiene.
-
-</Q>
 
 </Questions>

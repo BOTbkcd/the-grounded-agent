@@ -19,10 +19,8 @@ from grounded.models import model
 from snippets.foundations.golden_set import (
     check_draft,
     check_drafts,
-    check_made_up,
     generate,
     help_center,
-    made_up_drafts,
 )
 
 os.environ.setdefault("COLUMNS", "100")  # rich wraps recorded output at this width
@@ -55,7 +53,6 @@ def run() -> dict:
             "model": model("chat").id,
         },
         "first_attempt": FIRST_ATTEMPT,
-        "made_up_checks": printed(check_made_up, made_up_drafts(), help_center),
         "drafts": [{**d.model_dump(), "problems": check_draft(d, help_center)} for d in drafts],
         "draft_checks": printed(check_drafts, drafts, help_center),
     }
