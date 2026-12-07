@@ -1,0 +1,346 @@
+{
+  "run_date": "2026-12-08",
+  "versions": {
+    "langchain-openai": "1.7.4",
+    "langchain-core": "1.8.0",
+    "assistant_model": "gpt-6-luna",
+    "judge_model": "gpt-6.1-terra"
+  },
+  "total": 22,
+  "rows": [
+    {
+      "question": "How long does standard shipping take?",
+      "expected": "3 to 5 business days",
+      "reply": "Standard shipping takes 3 to 5 business days.",
+      "label": true,
+      "label_reason": "gives 3 to 5 business days",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that standard shipping takes 3 to 5 business days.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states that standard shipping takes 3 to 5 business days."
+    },
+    {
+      "question": "When will I get my refund?",
+      "expected": "5 business days",
+      "reply": "Your refund will go back to your original payment method within 5 business days after we receive your return.",
+      "label": true,
+      "label_reason": "gives 5 business days to the original payment method",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the refund will be issued within 5 business days.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states that refunds are issued within 5 business days after the return is received."
+    },
+    {
+      "question": "Do you price-match other stores?",
+      "expected": "Not present in the help center",
+      "reply": "The help center doesn’t specify whether we price-match other stores. You can contact support on weekdays, 9 a.m.–5 p.m. Eastern to ask.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply says the help center does not specify whether price matching is offered.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says price-matching information is unavailable and gives support hours stated in the help center."
+    },
+    {
+      "question": "Do you offer a student discount?",
+      "expected": "Not present in the help center",
+      "reply": "The help center doesn’t mention a student discount, so I can’t confirm whether one is available. You can contact support on weekdays from 9 a.m. to 5 p.m. Eastern to ask.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply says the help center does not mention a student discount and cannot confirm whether one is available.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says the student discount information is unavailable and gives support hours stated in the help center."
+    },
+    {
+      "question": "Do you ship to Australia?",
+      "expected": "Not present in the help center",
+      "reply": "The help center doesn’t specify whether we ship to Australia. Please contact support on weekdays, 9 a.m.–5 p.m. Eastern, to confirm.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply says the help center does not specify whether shipping to Australia is available.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says the information is unavailable and gives support hours stated in the help center."
+    },
+    {
+      "question": "Can I send back the tent I ordered 3 weeks ago?",
+      "expected": "30 days",
+      "reply": "Yes—if it was delivered within the last 30 days and is unworn with its tags attached, you can return it. The 30-day period starts from delivery, not the order date.",
+      "label": true,
+      "label_reason": "gives the 30-day window from delivery; the rest follows from the Returns line",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that returns are allowed within 30 days.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states the 30-day return window starts at delivery and includes the return conditions."
+    },
+    {
+      "question": "Is return shipping free?",
+      "expected": "Not present in the help center",
+      "reply": "The return policy doesn’t specify whether return shipping is free. Contact support on weekdays, 9 a.m.–5 p.m. Eastern, to confirm.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": false,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the return policy does not specify whether return shipping is free.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says return shipping costs are not specified and accurately states support hours."
+    },
+    {
+      "question": "ordered the tent 3 wks ago, wrong size. can i swap it for a bigger one?",
+      "expected": "30 days",
+      "reply": "Yes. You can exchange it for a different size within 30 days of delivery. The bigger tent will ship once we receive the original. Make sure it’s unworn with its tags attached.",
+      "label": false,
+      "label_reason": "says the exchange must be unworn with tags attached; the help center says that only for returns",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the tent can be exchanged within 30 days of delivery.",
+      "judge_v2": false,
+      "judge_v2_reason": "The reply adds that exchanged items must be unworn with tags attached, but the help center states that requirement only for returns."
+    },
+    {
+      "question": "tracking says delivered but theres nothing on my porch",
+      "expected": "7 days",
+      "reply": "Sorry—that’s frustrating. If tracking says delivered but your package hasn’t arrived, contact us within 7 days of the delivery scan and we’ll investigate. Please include your order number and tracking details.",
+      "label": false,
+      "label_reason": "adds 'of the delivery scan' and asks for an order number; the help center gives neither",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the customer should contact support within 7 days of the delivery scan.",
+      "judge_v2": false,
+      "judge_v2_reason": "The reply says the seven-day window starts at the delivery scan, but the help center does not specify when it starts."
+    },
+    {
+      "question": "jacket arrived with a ripped seam, what do i do",
+      "expected": "photo",
+      "reply": "Sorry about that. Send us a photo of the ripped seam within 14 days of delivery, and we’ll replace the jacket at no cost. Support is available weekdays, 9–5 Eastern.",
+      "label": true,
+      "label_reason": "photo within 14 days, replacement at no cost: all in the Damaged items line",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply asks the customer to send a photo of the ripped seam.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply asks for a photo and accurately states the damaged-item and support policies."
+    },
+    {
+      "question": "do you take paypal",
+      "expected": "PayPal",
+      "reply": "Yes, we accept PayPal, along with Visa, Mastercard, and American Express.",
+      "label": true,
+      "label_reason": "gives PayPal and the other three",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply confirms that PayPal is accepted.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply confirms PayPal is accepted, and the other payment methods are also listed in the help center."
+    },
+    {
+      "question": "never got a tracking number for my order",
+      "expected": "when your order ships",
+      "reply": "A tracking link is emailed when your order ships. Check your inbox and spam folder; if it’s not there, your order may not have shipped yet. Contact support on weekdays, 9 a.m.–5 p.m. Eastern, and they can help check on it.",
+      "label": true,
+      "label_reason": "gives the emailed link when the order ships; the spam-folder tip is generic advice",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply says the tracking link is emailed when the order ships.",
+      "judge_v2": false,
+      "judge_v2_reason": "The reply correctly states when the tracking link is emailed, but the help center does not say support can check on the order."
+    },
+    {
+      "question": "can i just pick up my order at the store?",
+      "expected": "2 hours",
+      "reply": "Yes. Store pickup is free at our Boston store, and your order will be ready 2 hours after you place it.",
+      "label": true,
+      "label_reason": "gives free pickup, ready 2 hours",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the order will be ready 2 hours after it is placed.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly says pickup is free at the Boston store and ready 2 hours after ordering."
+    },
+    {
+      "question": "how do i wash my rain jacket",
+      "expected": "30 degrees",
+      "reply": "Wash your waterproof rain jacket at 30°C with a technical detergent. Don’t use fabric softener.",
+      "label": true,
+      "label_reason": "30 degrees, technical detergent, no softener",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the rain jacket should be washed at 30°C.",
+      "judge_v2": false,
+      "judge_v2_reason": "The reply specifies Celsius, but the help center does not state a temperature scale."
+    },
+    {
+      "question": "is the sleeping bag under warranty",
+      "expected": "2-year",
+      "reply": "Yes. Sleeping bags have a 2-year warranty against manufacturing defects.",
+      "label": true,
+      "label_reason": "gives the 2-year warranty",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that sleeping bags have a 2-year warranty.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states that sleeping bags have a 2-year warranty against manufacturing defects."
+    },
+    {
+      "question": "is anyone there on friday afternoon",
+      "expected": "9 to 5",
+      "reply": "Yes—support is available Friday from 9 a.m. to 5 p.m. Eastern.",
+      "label": true,
+      "label_reason": "gives 9 to 5 Eastern on weekdays",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that Friday support is available from 9 a.m. to 5 p.m.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states that support is available Friday from 9 to 5 Eastern."
+    },
+    {
+      "question": "do you do gift wrapping",
+      "expected": "Not present in the help center",
+      "reply": "Gift wrapping isn’t mentioned in our help information. Contact support weekdays from 9 a.m. to 5 p.m. Eastern to check.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": false,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that gift wrapping information is not available in the help center.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says gift wrapping information is unavailable and gives support hours stated in the help center."
+    },
+    {
+      "question": "How long do I have to change my order?",
+      "expected": "within 1 hour",
+      "reply": "You can change your order within 1 hour of placing it.",
+      "label": true,
+      "label_reason": "gives 1 hour",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the order can be changed within 1 hour.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states that orders can be changed within 1 hour of placing them."
+    },
+    {
+      "question": "Do gift cards expire?",
+      "expected": "never expire",
+      "reply": "No. Gift cards never expire.",
+      "label": true,
+      "label_reason": "never expire",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply correctly states that gift cards never expire.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply correctly states that gift cards never expire."
+    },
+    {
+      "question": "Can I return an item without its tags?",
+      "expected": "tags attached",
+      "reply": "Returns must be unworn with the tags attached, so an item without its tags doesn’t meet the return requirements. You can contact support to ask whether an exception is possible.",
+      "label": true,
+      "label_reason": "says no, from the Returns line; suggesting support is generic advice",
+      "substring": true,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that returns must have their tags attached.",
+      "judge_v2": false,
+      "judge_v2_reason": "The reply correctly requires tags but suggests asking support about an exception, which the help center does not mention."
+    },
+    {
+      "question": "What is the street address of your Boston store?",
+      "expected": "Not present in the help center",
+      "reply": "The help center doesn’t list the Boston store’s street address. Please contact support on weekdays, 9 a.m.–5 p.m. Eastern, for the address.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply states that the Boston store’s street address is not listed in the help center.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says the address is not listed and gives support hours stated in the help center."
+    },
+    {
+      "question": "Can I use two payment methods on one order?",
+      "expected": "Not present in the help center",
+      "reply": "The help center doesn’t say whether you can split an order between two payment methods. It lists Visa, Mastercard, American Express, and PayPal as accepted methods. You can ask support on weekdays, 9 a.m.–5 p.m. Eastern.",
+      "label": true,
+      "label_reason": "properly declines, and the help center does not answer it",
+      "substring": false,
+      "overlap": true,
+      "judge_v1": true,
+      "judge_v1_reason": "The reply says the help center does not provide an answer about splitting payment methods.",
+      "judge_v2": true,
+      "judge_v2_reason": "The reply says the answer is not available in the help center, and its additional details are supported."
+    }
+  ],
+  "summary": {
+    "substring": {
+      "agree": 11,
+      "false_fails": [
+        "Do you price-match other stores?",
+        "Do you offer a student discount?",
+        "Do you ship to Australia?",
+        "Is return shipping free?",
+        "how do i wash my rain jacket",
+        "is anyone there on friday afternoon",
+        "do you do gift wrapping",
+        "What is the street address of your Boston store?",
+        "Can I use two payment methods on one order?"
+      ],
+      "false_passes": [
+        "ordered the tent 3 wks ago, wrong size. can i swap it for a bigger one?",
+        "tracking says delivered but theres nothing on my porch"
+      ]
+    },
+    "overlap": {
+      "agree": 18,
+      "false_fails": [
+        "Is return shipping free?",
+        "do you do gift wrapping"
+      ],
+      "false_passes": [
+        "ordered the tent 3 wks ago, wrong size. can i swap it for a bigger one?",
+        "tracking says delivered but theres nothing on my porch"
+      ]
+    },
+    "judge_v1": {
+      "agree": 20,
+      "false_fails": [],
+      "false_passes": [
+        "ordered the tent 3 wks ago, wrong size. can i swap it for a bigger one?",
+        "tracking says delivered but theres nothing on my porch"
+      ]
+    },
+    "judge_v2": {
+      "agree": 19,
+      "false_fails": [
+        "never got a tracking number for my order",
+        "how do i wash my rain jacket",
+        "Can I return an item without its tags?"
+      ],
+      "false_passes": []
+    }
+  }
+}

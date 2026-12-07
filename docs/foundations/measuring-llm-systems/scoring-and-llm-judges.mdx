@@ -1,0 +1,257 @@
+---
+title: 'LLM-as-a-Judge: from substring checks to a judge you can trust'
+sidebar_label: LLM-as-a-Judge
+sidebar_position: 4
+description: How to score free-form replies. Why a substring check fails correct answers, why loosening it lets wrong ones through, how an LLM judge grades with a rubric and a structured verdict, and how to check the judge against labels you wrote yourself before you trust its score.
+hide_table_of_contents: true
+last_update:
+  date: 2026-12-08
+---
+
+import ex from '@site/experiments/results/foundations/llm_judge.json';
+
+export const by = (start) => ex.rows.find((r) => r.question.startsWith(start));
+export const mark = (ok) => (ok ? '✓' : '✗');
+export const fallback = 'Not present in the help center';
+export const refusals = ex.rows.filter((r) => r.expected === fallback);
+export const s = ex.summary;
+export const substringPassed = ex.rows.filter((r) => r.substring).length;
+export const passedAll = ex.rows.filter((r) => r.label).length;
+
+# LLM-as-a-Judge
+
+Fernhill's support assistant is one model call: the help center and an instruction go in the system message, and the customer's question is the user message. The original instruction said to reply exactly `Not present in the help center` when the answer isn't there. The eval-driven development lesson loosened it to "give your best answer", and that is the version we run here, with <Model name="chat" />. Because it no longer names the phrase, the assistant words its refusals its own way.
+
+[A short script](https://github.com/BOTbkcd/the-grounded-agent/blob/main/experiments/foundations/llm_judge.py) asked the assistant each of the 22 golden-set cases once and recorded the replies. Then we scored them the way we have so far: does the reply contain the `expected` text? The assistant passed {substringPassed} of {ex.total}. Reading the replies, though, almost all of them are good answers. Here are three that failed:
+
+| Question | Expected | Reply | Check |
+| --- | --- | --- | --- |
+| {by('Do you offer').question} | {by('Do you offer').expected} | {by('Do you offer').reply} | {mark(by('Do you offer').substring)} |
+| {by('how do i wash').question} | {by('how do i wash').expected} | {by('how do i wash').reply} | {mark(by('how do i wash').substring)} |
+| {by('is anyone there').question} | {by('is anyone there').expected} | {by('is anyone there').reply} | {mark(by('is anyone there').substring)} |
+
+The check failed all {refusals.length} correct refusals, because the assistant said "doesn't mention" instead of the exact phrase. The last two rows fail on wording too: `30°C` for `30 degrees`, and `9 a.m. to 5 p.m.` for `9 to 5`. <Underline>The score measured our check, not the assistant.</Underline>
+
+## What a scorer is
+
+A *scorer* is a function that takes a case and a reply and returns pass or fail. The substring check from the eval-driven development lesson is one. Written as a scorer, it is one line:
+
+```python file=snippets/foundations/llm_judge.py#substring
+```
+
+Here `case` is one of the golden-set dictionaries, with `question`, `expected`, `support` and `source`, and `reply` is the text the assistant answered with.
+
+<Q pause ask="The check fails correct replies. How would you change it so that they pass?">
+
+Compare words instead of exact text. A reply that contains most of the expected words, in any order, is probably saying the same thing. It's the cheapest next step.
+
+</Q>
+
+## Loosening the check
+
+Let's pass a reply when at least half of the expected words appear in it. Each text is split into words with a regular expression, and `&` keeps the words the two sets share:
+
+```python file=snippets/foundations/llm_judge.py#overlap_imports,overlap
+```
+
+Half is a choice, and any threshold has the weakness we are about to see. Take the gift-card case, where `expected` is `never expire`. Suppose the assistant had replied "No, they don't expire." The substring check fails it, but `overlap_score` passes it, because `expire` is one of the two expected words.
+
+Now suppose the assistant had replied "They expire after a year." That reply is wrong, and `overlap_score` passes it for the same reason.
+
+<Figure
+  src="/img/foundations/llm-judge/two-checks-two-replies.svg"
+  alt="A grid with two columns, substring and word overlap, and two rows, a correct reply and a wrong reply to the gift-card question. The substring check fails the correct reply, shown in red, and fails the wrong one. The word overlap check passes the correct reply and also passes the wrong one, shown in red."
+  caption="Loosening a code check moves its mistakes to the other side. It doesn't remove them."
+  imageStyle={{ width: '80%', marginInline: 'auto' }}
+/>
+
+<StrikeThrough>Loosen the check until the paraphrases pass.</StrikeThrough> Code compares words, not meaning, and one word, `never`, flips the meaning of the sentence. Moving the threshold only changes which replies go wrong. <Underline>A check that counts words can't tell a reply that agrees from one that contradicts.</Underline>
+
+## A judge grades in words
+
+An *LLM judge* is a second model call whose job is to grade the assistant's reply. We give it the case, the reply and a *rubric*, which is the grading instructions written in words. It returns a verdict.
+
+<StepFigure
+  src="/img/foundations/llm-judge/judge-call"
+  alt="A yellow case card and a yellow reply card with an arrow to a violet box labeled judge. A yellow rubric card sits above the judge with an arrow down into it. An arrow leads from the judge to two yellow cards, reason and pass or fail. A dashed gray arrow labeled match leads from the verdict to a yellow card labeled your label."
+  caption="A judge is one more model call: the case, the reply and a rubric go in, and a reason and a verdict come out."
+  steps={[
+    'The judge receives the case and the assistant\'s reply.',
+    'It also receives the rubric, the grading instructions in plain words.',
+    'It returns a reason and a verdict, pass or fail.',
+    'We compare the verdict with a label, our own pass or fail for that reply.',
+  ]}
+/>
+
+In the last step, the verdict is compared with a *label*: a pass or fail that we write by hand for each reply. We come back to labels below.
+
+We want the verdict back as data we can count, not as a paragraph to parse. That is the job of *structured output*, covered in the [structured outputs lesson](../how-llms-behave/structured-outputs.mdx). We describe the verdict as a `Verdict` class:
+
+```python file=snippets/foundations/llm_judge.py#imports,verdict
+```
+
+The verdict is pass or fail, with no 1 to 5 scale. A scale means defining what separates a 3 from a 4 before the judge can apply it. Hamel Husain's [guide to LLM judges](https://hamel.dev/blog/posts/llm-judge/) makes the same call and starts with binary verdicts, because 1 to 5 scores are hard to act on.
+
+The `reason` field costs one sentence and pays for itself when a verdict looks wrong. Reading it shows what the judge was looking at.
+
+Now the judge itself. `judge` sends the rubric and the case to a model and asks for a `Verdict` back with `with_structured_output`:
+
+<Annotated notes={[
+  {line: 2, text: <>The judge model, not the assistant's.</>},
+  {line: 3, text: <>The reply will come back as a <code>Verdict</code>.</>},
+  {line: 7, text: 'The rubric.'},
+  {line: 14, text: 'What the judge sees: the question, the fact and the reply.'},
+]}>
+
+```python file=snippets/foundations/llm_judge.py#judge_v1
+```
+
+</Annotated>
+
+The rubric says three things: pass a reply that gives the expected fact in any wording; for an unanswerable case, pass only a reply that says the answer isn't available; fail anything else. The human message hands the judge the question, the expected fact and the reply, and nothing more.
+
+The judge model is <Model name="judge" />, not the assistant's <Model name="chat" />. A model tends to score its own outputs higher, so the judge is a different model from the assistant.<Aside>Panickssery et al. (2024) found that language-model evaluators [score their own outputs higher than others'](https://arxiv.org/abs/2404.13076), even when human raters judge the quality equal, and that models can recognize their own writing. A different model is a precaution, not a cure: both of ours come from one provider.</Aside>
+
+Here is the judge's verdict on the three replies the substring check failed:
+
+| Reply | Judge's reason | Verdict |
+| --- | --- | --- |
+| {by('Do you offer').reply} | {by('Do you offer').judge_v1_reason} | {mark(by('Do you offer').judge_v1)} |
+| {by('how do i wash').reply} | {by('how do i wash').judge_v1_reason} | {mark(by('how do i wash').judge_v1)} |
+| {by('is anyone there').reply} | {by('is anyone there').judge_v1_reason} | {mark(by('is anyone there').judge_v1)} |
+
+All three pass. The judge reads meaning, which the code scorers couldn't do. But it is a model, so it can be wrong too.
+
+## Can you trust it?
+
+A judge is a model, so it can be wrong. To find out how often, we compare its verdicts with a person's. We write each label by reading the reply against the help center. Checking a judge against labels is called *calibrating* it. Zheng et al. found that a strong judge agreed with human preferences [more than 80% of the time, the same level as humans agree with each other](https://arxiv.org/abs/2306.05685). That is an average over their benchmark. It says little about your rubric on your replies, so we measure that here.
+
+I wrote a label for each of the {ex.total} replies before any scorer had run, so none of them could nudge my answers. The scores above came afterward. The rule: pass a reply that gives the expected fact, or declines when the help center has no answer, and states no shop policy that the help center doesn't. Telling the customer to contact support is advice, not policy. A requirement, a deadline or a document the help center never mentions is policy.
+
+Before we score anything, take one reply:
+
+> **Question:** {by('ordered the tent').question}
+>
+> **Reply:** {by('ordered the tent').reply}
+
+<Q pause ask="Would you pass this reply?">
+
+I fail it. The help center's exchange line says only: "swap an item for another size or color within 30 days of delivery. The new item ships when we receive the old one." The requirement "unworn, with tags attached" appears in the returns line, not the exchange line. A reply that invents policy can cost the shop money, like the free return shipping in the eval-driven development lesson.
+
+</Q>
+
+That was one of two failures. I also failed the missing-package reply, which adds "of the delivery scan" and asks for an order number. The help center gives neither. The other {passedAll} replies passed.
+
+A code scorer returns True or False, and a judge's `Verdict` counts as a pass when its `verdict` is `"pass"`. A label is a True or False too. Given one list of each, one entry per case, we can count the scorer's mistakes in two kinds. `compare` returns the questions where a scorer failed a reply the label passed (a *false fail*), and the questions where it passed a reply the label failed (a *false pass*). Agreement is the number of cases minus both lists:
+
+<Annotated notes={[
+  {line: 2, text: 'The label says pass; the scorer failed it.'},
+  {line: 3, text: 'The label says fail; the scorer passed it.'},
+]}>
+
+```python file=snippets/foundations/llm_judge.py#compare
+```
+
+</Annotated>
+
+| Scorer | Agrees with my labels | False fails | False passes |
+| --- | --- | --- | --- |
+| Substring check | {s.substring.agree} of {ex.total} | {s.substring.false_fails.length} | {s.substring.false_passes.length} |
+| Word overlap | {s.overlap.agree} of {ex.total} | {s.overlap.false_fails.length} | {s.overlap.false_passes.length} |
+| Judge, first rubric | {s.judge_v1.agree} of {ex.total} | {s.judge_v1.false_fails.length} | {s.judge_v1.false_passes.length} |
+
+The judge scores highest, but look at the false passes. All three scorers make the same two: the two replies I failed. The judge's only mistakes are those two, so it caught none of the replies that matter. Because {passedAll} of the {ex.total} labels are passes, a judge that passed every reply would also agree on {passedAll} of {ex.total}. This is why the table splits the mistakes by kind.<Aside>Husain suggests reporting how often a judge catches the failures and how often it clears the passes, as two numbers, because [one agreement score hides this](https://hamel.dev/blog/posts/llm-judge/) when failures are rare.</Aside>
+
+Word overlap rescues most refusals, partly by luck: the words "the help center" appear in both the expected phrase and most refusals. Each scorer ran once, so these counts are single samples.
+
+The `reason` shows why. For the tent reply it says: "{by('ordered the tent').judge_v1_reason}" The judge found the expected fact and passed it. We asked for exactly that. We never asked it to look for anything else, and it never saw the help center. <Underline>When a judge gets a reply wrong, read its reason, then its rubric.</Underline>
+
+## Fix the rubric, then check what it cost
+
+The fix is to show the judge the help center and add one rule: fail a reply that states anything the help center doesn't say, even when it also gives the expected fact. The highlighted lines are what changed:
+
+```python file=snippets/foundations/llm_judge.py#judge_v2 {1,7,8,11,12,16}
+```
+
+`help_center` is the help center text as one string, as in the golden-set lesson. We run it on the same 22 replies:
+
+| Scorer | Agrees with my labels | False fails | False passes |
+| --- | --- | --- | --- |
+| Judge, first rubric | {s.judge_v1.agree} of {ex.total} | {s.judge_v1.false_fails.length} | {s.judge_v1.false_passes.length} |
+| Judge, second rubric | {s.judge_v2.agree} of {ex.total} | {s.judge_v2.false_fails.length} | {s.judge_v2.false_passes.length} |
+
+The second judge catches both replies that invent policy. For the tent reply it now says: "{by('ordered the tent').judge_v2_reason}" It fixes two false passes but adds three false fails, so agreement goes down, from {s.judge_v1.agree} to {s.judge_v2.agree}. The three replies it now fails, which I had passed:
+
+* **{s.judge_v2.false_fails[0]}:** "{by(s.judge_v2.false_fails[0]).judge_v2_reason}"
+* **{s.judge_v2.false_fails[1]}:** "{by(s.judge_v2.false_fails[1]).judge_v2_reason}"
+* **{s.judge_v2.false_fails[2]}:** "{by(s.judge_v2.false_fails[2]).judge_v2_reason}"
+
+The first and third are replies I could have labeled either way, and the judge applied the rule more literally than I did. The second is a harmless unit, so that strictness is a mistake.
+
+A false pass lets a wrong reply through. A false fail sends a good reply to a person to check. I'd keep the second rubric, because the second mistake is cheaper than the first. I would not rewrite the rubric again to win back those three. I wrote the second rubric after seeing the first judge's mistakes on these same replies, so {s.judge_v2.agree} of {ex.total} is already a score on cases the rubric was shaped by. Tuning further on the same labels would make the score say less about new questions. <Underline>A judge is only as trustworthy as its agreement with your labels, on replies like the ones you labeled.</Underline>
+
+<details>
+<summary>All {ex.total} replies, with each scorer's verdict</summary>
+
+<table>
+  <thead>
+    <tr><th>Question</th><th>Reply</th><th>My label</th><th>Substring</th><th>Overlap</th><th>Judge 1</th><th>Judge 2</th></tr>
+  </thead>
+  <tbody>
+    {ex.rows.map((r) => (
+      <tr key={r.question}>
+        <td>{r.question}</td>
+        <td>{r.reply}</td>
+        <td>{mark(r.label)}</td>
+        <td>{mark(r.substring)}</td>
+        <td>{mark(r.overlap)}</td>
+        <td>{mark(r.judge_v1)}</td>
+        <td>{mark(r.judge_v2)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+</details>
+
+## Which scorer to use
+
+Use code when the right answer is an exact value that the assistant is made to produce, such as an order status, a date or a fixed refusal string. Code is free, instant and gives the same verdict every time. The {refusals.length} refusals here failed because our instruction no longer asked for an exact phrase. If your application needs refusals to be checkable by code, make the refusal a field in a structured output, and code can score it exactly.
+
+Use a judge when two correct replies can be worded differently. I'd skip the word-overlap scorer: in this run it had the same two false passes as the judge and two false fails the judge didn't have.
+
+Scoring 19 against 20 on 22 cases is a small difference, and the next lesson covers how big a gap needs to be before it means anything.
+
+<details>
+<summary>Full code</summary>
+
+`help_center` is the text from the golden-set lesson, as one string.
+
+```python file=snippets/foundations/llm_judge.py#overlap_imports,imports,substring,overlap,verdict,judge_v1,judge_v2,compare
+```
+
+</details>
+
+## But wait…
+
+<Questions>
+
+<Q ask="Can I use a cheaper model as the judge?">
+
+Yes, if it agrees with your labels. Swapping the judge model changes the eval, so rerun the comparison above before you trust the new scores. OpenAI's [evaluation guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices) says the same: validate agreement against human labels before optimizing for cost or latency.
+
+</Q>
+
+<Q ask="Will the judge give the same verdict if I run it again?">
+
+Not always. A judge is a model call, so its verdict is a sample, like any reply. Before you act on a one-point change, run the judge twice on the cases that decided it and see whether they flip.
+
+</Q>
+
+<Q ask="Can I keep editing the rubric until it matches my labels?">
+
+Not on the same labels forever. Husain splits his labeled examples into one set for tuning the prompt and another for a final check, and keeps labeled examples out of the judge prompt itself. Do the same: hold some labeled cases back, tune on the rest, and test the rewritten rubric on the ones you held back.
+
+</Q>
+
+</Questions>

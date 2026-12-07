@@ -1,0 +1,99 @@
+{
+  "run_date": "2026-12-08",
+  "versions": {
+    "langchain-openai": "1.7.4",
+    "langchain-core": "1.8.0",
+    "assistant_model": "gpt-6-luna"
+  },
+  "instruction": "Answer using the help center below.\nIf it isn't stated exactly, give your best answer.",
+  "replies": [
+    {
+      "question": "How long does standard shipping take?",
+      "reply": "Standard shipping takes 3 to 5 business days."
+    },
+    {
+      "question": "When will I get my refund?",
+      "reply": "Your refund will go back to your original payment method within 5 business days after we receive your return."
+    },
+    {
+      "question": "Do you price-match other stores?",
+      "reply": "The help center doesn’t specify whether we price-match other stores. You can contact support on weekdays, 9 a.m.–5 p.m. Eastern to ask."
+    },
+    {
+      "question": "Do you offer a student discount?",
+      "reply": "The help center doesn’t mention a student discount, so I can’t confirm whether one is available. You can contact support on weekdays from 9 a.m. to 5 p.m. Eastern to ask."
+    },
+    {
+      "question": "Do you ship to Australia?",
+      "reply": "The help center doesn’t specify whether we ship to Australia. Please contact support on weekdays, 9 a.m.–5 p.m. Eastern, to confirm."
+    },
+    {
+      "question": "Can I send back the tent I ordered 3 weeks ago?",
+      "reply": "Yes—if it was delivered within the last 30 days and is unworn with its tags attached, you can return it. The 30-day period starts from delivery, not the order date."
+    },
+    {
+      "question": "Is return shipping free?",
+      "reply": "The return policy doesn’t specify whether return shipping is free. Contact support on weekdays, 9 a.m.–5 p.m. Eastern, to confirm."
+    },
+    {
+      "question": "ordered the tent 3 wks ago, wrong size. can i swap it for a bigger one?",
+      "reply": "Yes. You can exchange it for a different size within 30 days of delivery. The bigger tent will ship once we receive the original. Make sure it’s unworn with its tags attached."
+    },
+    {
+      "question": "tracking says delivered but theres nothing on my porch",
+      "reply": "Sorry—that’s frustrating. If tracking says delivered but your package hasn’t arrived, contact us within 7 days of the delivery scan and we’ll investigate. Please include your order number and tracking details."
+    },
+    {
+      "question": "jacket arrived with a ripped seam, what do i do",
+      "reply": "Sorry about that. Send us a photo of the ripped seam within 14 days of delivery, and we’ll replace the jacket at no cost. Support is available weekdays, 9–5 Eastern."
+    },
+    {
+      "question": "do you take paypal",
+      "reply": "Yes, we accept PayPal, along with Visa, Mastercard, and American Express."
+    },
+    {
+      "question": "never got a tracking number for my order",
+      "reply": "A tracking link is emailed when your order ships. Check your inbox and spam folder; if it’s not there, your order may not have shipped yet. Contact support on weekdays, 9 a.m.–5 p.m. Eastern, and they can help check on it."
+    },
+    {
+      "question": "can i just pick up my order at the store?",
+      "reply": "Yes. Store pickup is free at our Boston store, and your order will be ready 2 hours after you place it."
+    },
+    {
+      "question": "how do i wash my rain jacket",
+      "reply": "Wash your waterproof rain jacket at 30°C with a technical detergent. Don’t use fabric softener."
+    },
+    {
+      "question": "is the sleeping bag under warranty",
+      "reply": "Yes. Sleeping bags have a 2-year warranty against manufacturing defects."
+    },
+    {
+      "question": "is anyone there on friday afternoon",
+      "reply": "Yes—support is available Friday from 9 a.m. to 5 p.m. Eastern."
+    },
+    {
+      "question": "do you do gift wrapping",
+      "reply": "Gift wrapping isn’t mentioned in our help information. Contact support weekdays from 9 a.m. to 5 p.m. Eastern to check."
+    },
+    {
+      "question": "How long do I have to change my order?",
+      "reply": "You can change your order within 1 hour of placing it."
+    },
+    {
+      "question": "Do gift cards expire?",
+      "reply": "No. Gift cards never expire."
+    },
+    {
+      "question": "Can I return an item without its tags?",
+      "reply": "Returns must be unworn with the tags attached, so an item without its tags doesn’t meet the return requirements. You can contact support to ask whether an exception is possible."
+    },
+    {
+      "question": "What is the street address of your Boston store?",
+      "reply": "The help center doesn’t list the Boston store’s street address. Please contact support on weekdays, 9 a.m.–5 p.m. Eastern, for the address."
+    },
+    {
+      "question": "Can I use two payment methods on one order?",
+      "reply": "The help center doesn’t say whether you can split an order between two payment methods. It lists Visa, Mastercard, American Express, and PayPal as accepted methods. You can ask support on weekdays, 9 a.m.–5 p.m. Eastern."
+    }
+  ]
+}
