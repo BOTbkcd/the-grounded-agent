@@ -3,7 +3,7 @@
 An open-source book on building RAG systems and agents. Each page says what I'd
 use and when, and the reasons come from real runs on the same data and models.
 
-Read it: https://BOTbkcd.github.io/the-grounded-agent/
+Read it: https://botbkcd.github.io/the-grounded-agent/
 
 Spotted a mistake or want a topic covered? Open an issue. See
 [CONTRIBUTING.md](./CONTRIBUTING.md) if you want to send a change.
@@ -27,7 +27,7 @@ and accounts for three services:
 - [Langfuse Cloud](https://langfuse.com/docs/get-started). One project.
 
 ```bash
-git clone https://github.com/BOTbkcd/the-grounded-agent
+git clone https://github.com/botbkcd/the-grounded-agent
 cd the-grounded-agent
 uv sync
 cp .env.example .env
