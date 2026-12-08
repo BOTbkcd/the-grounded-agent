@@ -113,7 +113,7 @@ const config: Config = {
   themes: [
     [
       require.resolve('@easyops-cn/docusaurus-search-local'),
-      {hashed: true},
+      {hashed: true, docsRouteBasePath: '/'},
     ],
   ],
 
