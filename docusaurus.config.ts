@@ -8,7 +8,7 @@ import remarkCodeDefaults from './plugins/remark-code-defaults.mjs';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 // TODO: replace these two with your GitHub username and repo name.
-const GITHUB_USER = 'BOTbkcd';
+const GITHUB_USER = 'botbkcd';
 const REPO_NAME = 'the-grounded-agent';
 
 // Model names come from .env.example, the same file the Python code reads.
@@ -32,6 +32,10 @@ const config: Config = {
       chat: envDefaults.CHAT_MODEL,
       judge: envDefaults.JUDGE_MODEL,
       embedding: envDefaults.EMBEDDING_MODEL,
+    },
+    pageFeedback: {
+      apiUrl: process.env.FEEDBACK_API_URL ?? '',
+      turnstileSiteKey: process.env.TURNSTILE_SITE_KEY ?? '',
     },
   },
 
@@ -61,19 +65,55 @@ const config: Config = {
           // The book is the site: serve docs at the root instead of /docs.
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
+          sidebarItemsGenerator: async ({
+            defaultSidebarItemsGenerator,
+            ...args
+          }) => {
+            const items = await defaultSidebarItemsGenerator(args);
+            const linkedDocIds = new Set(
+              Object.values(args.categoriesMetadata).flatMap((category) =>
+                category.link?.type === 'doc' ? [category.link.id] : [],
+              ),
+            );
+            const restoreLinkedDocs = (sidebarItems: typeof items) => {
+              for (const item of sidebarItems) {
+                if (item.type !== 'category') {
+                  continue;
+                }
+                if (
+                  item.link?.type === 'doc' &&
+                  linkedDocIds.has(item.link.id)
+                ) {
+                  item.items.unshift({type: 'doc', id: item.link.id});
+                }
+                restoreLinkedDocs(item.items);
+              }
+            };
+            restoreLinkedDocs(items);
+            return items;
+          },
           // ```python file=path/from/repo/root#region pulls code from tested files;
           // then every code block gets line numbers and a language.
           remarkPlugins: [[remarkCodeFile, {root: process.cwd()}], remarkCodeDefaults],
           // The site lives at the repo root.
-          editUrl: `https://github.com/${GITHUB_USER}/${REPO_NAME}/tree/main/`,
-          // Needs git history, so only on CI (the deploy workflow fetches full history).
-          showLastUpdateTime: Boolean(process.env.CI),
+          editUrl: undefined,
+          showLastUpdateTime: false,
         },
         blog: false,
+        gtag: {
+          trackingID: 'G-ZZE7EYDXJS',
+        },
         theme: {
           customCss: './src/css/custom.css',
         },
       } satisfies Preset.Options,
+    ],
+  ],
+
+  themes: [
+    [
+      require.resolve('@easyops-cn/docusaurus-search-local'),
+      {hashed: true},
     ],
   ],
 
@@ -85,6 +125,12 @@ const config: Config = {
       disableSwitch: true,
       respectPrefersColorScheme: false,
     },
+    docs: {
+      sidebar: {
+        hideable: true,
+        autoCollapseCategories: true,
+      },
+    },
     navbar: {
       title: 'The Grounded Agent',
       logo: {
@@ -93,15 +139,9 @@ const config: Config = {
       },
       items: [
         {
-          type: 'docSidebar',
-          sidebarId: 'bookSidebar',
-          position: 'left',
-          label: 'Book',
-        },
-        {
-          href: `https://github.com/${GITHUB_USER}/${REPO_NAME}`,
-          label: 'GitHub',
+          type: 'html',
           position: 'right',
+          value: `<a class="navbar__link navbar-github-link" href="https://github.com/${GITHUB_USER}/${REPO_NAME}" aria-label="GitHub"><img src="/${REPO_NAME}/img/github.svg" alt="" /></a>`,
         },
       ],
     },
@@ -109,42 +149,18 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: 'Book',
-          items: [
-            {label: 'Introduction', to: '/'},
-            {label: 'Volume 1: Foundations', to: '/foundations'},
-            {label: 'Volume 2: RAG', to: '/rag'},
-            {label: 'Volume 3: Agents', to: '/agents'},
-            {
-              label: 'Run the code',
-              href: `https://github.com/${GITHUB_USER}/${REPO_NAME}#run-the-code`,
-            },
-          ],
+          href: `https://github.com/${GITHUB_USER}/${REPO_NAME}`,
+          label: 'GitHub',
         },
         {
-          title: 'Community',
-          items: [
-            {
-              label: 'Request a topic',
-              href: `https://github.com/${GITHUB_USER}/${REPO_NAME}/issues/new/choose`,
-            },
-            {
-              label: 'Contribute',
-              href: `https://github.com/${GITHUB_USER}/${REPO_NAME}/blob/main/CONTRIBUTING.md`,
-            },
-          ],
+          href: `https://github.com/${GITHUB_USER}/${REPO_NAME}/issues/new/choose`,
+          label: 'Request a topic',
         },
         {
-          title: 'More',
-          items: [
-            {
-              label: 'GitHub',
-              href: `https://github.com/${GITHUB_USER}/${REPO_NAME}`,
-            },
-          ],
+          href: `https://github.com/${GITHUB_USER}/${REPO_NAME}/blob/main/CONTRIBUTING.md`,
+          label: 'Contribute',
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} The Grounded Agent. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.vsDark,

@@ -1,4 +1,5 @@
 ---
+slug: /scoring-and-llm-judges
 title: 'LLM-as-a-Judge: from substring checks to a judge you can trust'
 sidebar_label: LLM-as-a-Judge
 sidebar_position: 4
@@ -22,7 +23,7 @@ export const passedAll = ex.rows.filter((r) => r.label).length;
 
 Fernhill's support assistant is one model call: the help center and an instruction go in the system message, and the customer's question is the user message. The original instruction said to reply exactly `Not present in the help center` when the answer isn't there. The eval-driven development lesson loosened it to "give your best answer", and that is the version we run here, with <Model name="chat" />. Because it no longer names the phrase, the assistant words its refusals its own way.
 
-[A short script](https://github.com/BOTbkcd/the-grounded-agent/blob/main/experiments/foundations/llm_judge.py) asked the assistant each of the 22 golden-set cases once and recorded the replies. Then we scored them the way we have so far: does the reply contain the `expected` text? The assistant passed {substringPassed} of {ex.total}. Reading the replies, though, almost all of them are good answers. Here are three that failed:
+[A short script](https://github.com/botbkcd/the-grounded-agent/blob/main/experiments/foundations/llm_judge.py) asked the assistant each of the 22 golden-set cases once and recorded the replies. Then we scored them the way we have so far: does the reply contain the `expected` text? The assistant passed {substringPassed} of {ex.total}. Reading the replies, though, almost all of them are good answers. Here are three that failed:
 
 | Question | Expected | Reply | Check |
 | --- | --- | --- | --- |

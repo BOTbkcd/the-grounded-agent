@@ -1,5 +1,6 @@
 ---
-title: "langchain-core: messages and chat models"
+slug: /langchain-core-messages-and-chat-models
+title: "Messages and chat models"
 sidebar_label: Messages and chat models
 sidebar_position: 1
 description: How the book calls a model from here on. langchain-core gives the conversation typed message objects and every chat model one interface, and ChatOpenAI turns them into the same request the OpenAI client sent. How to check what it sends, what an AIMessage holds, and how tools and structured output look in this form.
@@ -75,7 +76,7 @@ what the person typed. `invoke` sends the list as one request, as `responses.cre
 ## Checking what it sends
 
 `ChatOpenAI` builds the request for you now. You no longer see it, and the library makes some choices in it. Let's look at what these calls send. I got the request below by pointing the
-same code at a [stand-in server](https://github.com/BOTbkcd/the-grounded-agent/blob/main/grounded/request_recorder.py)
+same code at a [stand-in server](https://github.com/botbkcd/the-grounded-agent/blob/main/grounded/request_recorder.py)
 on my machine. It prints what arrives instead of calling OpenAI.
 
 This is the request that `llm.invoke(history)` sent:
