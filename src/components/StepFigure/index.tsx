@@ -1,6 +1,7 @@
 import {useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react';
 import clsx from 'clsx';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import IconAsset from '../IconAsset';
 import figureStyles from '../Figure/styles.module.css';
 import styles from './styles.module.css';
 
@@ -28,7 +29,7 @@ export default function StepFigure({src, alt, caption, steps, imageStyle}: Props
   const n = steps.length;
   const base = useBaseUrl(src);
   const zoomIconSrc = useBaseUrl('/img/zoom-in.svg');
-  const closeIconSrc = useBaseUrl('/img/cross.svg');
+  const closeIconSrc = useBaseUrl('/img/close.svg');
   const frames = [`${base}.svg`, ...steps.map((_, i) => `${base}.step-${i + 1}.svg`)];
   const currentCaption = step === 0 ? caption : steps[step - 1];
   const next = () => setStep((s) => (s + 1) % (n + 1));
@@ -67,12 +68,28 @@ export default function StepFigure({src, alt, caption, steps, imageStyle}: Props
         <div className={styles.controls}>
           {step > 0 && (
             <button type="button" className={clsx(styles.button, styles.back)} onClick={back}>
-              ← Back
+              <IconAsset
+                file="arrow-single-right.svg"
+                width={10}
+                height={15}
+                style={{transform: 'rotate(180deg)'}}
+              />
+              Back
             </button>
           )}
           <span className={styles.count}>{step === 0 ? `${n} steps` : `${step} / ${n}`}</span>
           <button type="button" className={clsx(styles.button, styles.primary)} onClick={next}>
-            {step === 0 ? 'Step through →' : step === n ? 'Show all' : 'Next →'}
+            {step === 0 ? (
+              <>
+                Step through <IconAsset file="arrow-single-right.svg" width={10} height={15} />
+              </>
+            ) : step === n ? (
+              'Show all'
+            ) : (
+              <>
+                Next <IconAsset file="arrow-single-right.svg" width={10} height={15} />
+              </>
+            )}
           </button>
         </div>
       </figcaption>

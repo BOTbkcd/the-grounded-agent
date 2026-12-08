@@ -151,7 +151,7 @@
   --ifm-footer-color: var(--fd-muted-foreground);
   --ifm-footer-link-color: var(--fd-foreground);
   --ifm-footer-link-hover-color: var(--fd-primary);
-  --ifm-footer-title-color: var(--fd-foreground);
+  --ifm-footer-title-color: var(--fd-muted-foreground);
 
   /* TOC */
   --ifm-toc-link-color: var(--fd-muted-foreground);
@@ -268,15 +268,21 @@ body {
 }
 
 .navbar__title {
-  font-weight: 600;
-  font-size: 1rem;
+  font-family: var(--font-hand);
+  font-weight: 500;
+  text-align: center;
+  font-size: 1.5rem;
   letter-spacing: -0.01em;
-  color: var(--fd-foreground);
+  color: #b4adff;
+}
+
+.navbar__brand {
+  position: static;
 }
 
 .navbar__logo {
-  height: 1.75rem;
-  margin-right: 0.5rem;
+  height: 1.8rem;
+  margin-right: 0.75rem;
 }
 
 /* Nav items */
@@ -293,9 +299,33 @@ body {
   background: none;
 }
 
-/* GitHub link in navbar */
-.navbar__item.navbar__link[href*='github'] {
-  font-size: 0.875rem;
+.navbar-github-link img {
+  display: block;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.navbar__search > svg[class*='searchIcon'] {
+  display: none;
+}
+
+.navbar__search::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  background-color: var(--ifm-navbar-search-input-color);
+  -webkit-mask: url('/img/search.svg') center / contain no-repeat;
+  mask: url('/img/search.svg') center / contain no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.navbar__search[class*='searchIndexLoading']::before {
+  opacity: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -304,6 +334,24 @@ body {
 .theme-doc-sidebar-container {
   background-color: var(--fd-card);
   border-right: 1px solid var(--fd-border) !important;
+}
+
+/* Category expand/collapse arrow — use the site's hand-drawn arrow */
+:root {
+  --ifm-menu-link-sublist-icon: url('/img/arrow-single-up.svg');
+  --ifm-menu-link-sublist-icon-filter: none;
+}
+
+.menu__caret::before,
+.menu__link--sublist-caret::after,
+.menu__link--sublist::after {
+  background-color: var(--fd-muted-foreground) !important;
+  background-image: none !important;
+  background-size: 0.75rem 0.75rem !important;
+  -webkit-mask: url('/img/arrow-single-right.svg') center / 0.75rem 0.75rem no-repeat;
+  mask: url('/img/arrow-single-right.svg') center / 0.75rem 0.75rem no-repeat;
+  width: 0.75rem !important;
+  height: 0.75rem !important;
 }
 .menu__link {
   font-size: 0.875rem;
@@ -468,17 +516,13 @@ blockquote {
    Footer
    --------------------------------------------------------------------------- */
 .footer {
-  border-top: 1px solid var(--fd-border);
+  border-top: 2px solid var(--fd-accent);
   background-color: #0d0b17;
+  padding: 1.25rem 0;
 }
 
-.footer__title {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fd-foreground);
-  margin-bottom: 0.75rem;
+.footer__links {
+  margin-bottom: 0rem;
 }
 
 .footer__link-item {
@@ -489,7 +533,14 @@ blockquote {
 
 .footer__link-item:hover {
   color: var(--fd-primary);
+  text-decoration: none;
 }
+
+.footer__link-separator {
+  color: var(--fd-border);
+  margin: 0 1.5rem;
+}
+
 
 /* ---------------------------------------------------------------------------
    Diagram light-mode frame.

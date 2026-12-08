@@ -16,7 +16,7 @@ export default function Figure({src, alt, caption, imageStyle}: Props): ReactNod
   const dialogRef = useRef<HTMLDialogElement>(null);
   const imageSrc = useBaseUrl(src);
   const zoomIconSrc = useBaseUrl('/img/zoom-in.svg');
-  const closeIconSrc = useBaseUrl('/img/cross.svg');
+  const closeIconSrc = useBaseUrl('/img/close.svg');
 
   return (
     <figure className={styles.figure}>
