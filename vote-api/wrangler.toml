@@ -1,0 +1,28 @@
+name = "the-grounded-agent-feedback"
+main = "index.js"
+compatibility_date = "2026-12-08"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "page-feedback"
+database_id = "17d110d0-2579-401e-8e06-ba97ed782cf7"
+
+[[ratelimits]]
+name = "FEEDBACK_READ_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60
+
+[[ratelimits]]
+name = "FEEDBACK_WRITE_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[vars]
+ALLOWED_SITE_ORIGINS = "https://botbkcd.github.io,http://localhost:5000"
+ALLOWED_TURNSTILE_HOSTNAMES = "botbkcd.github.io,localhost,127.0.0.1"
