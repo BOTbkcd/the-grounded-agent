@@ -1,0 +1,96 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Base card — paper feel, no browser border */
+.card {
+  position: relative;
+  display: block;
+  background: var(--paper);
+  border: none;
+  border-radius: 3px;
+  text-decoration: none !important;
+  color: inherit !important;
+  will-change: transform;
+  transition: transform 0.15s ease;
+}
+
+/* Slight alternating tilt — hand-placed on a desk */
+.tiltLeft  { transform: rotate(-0.3deg); }
+.tiltRight { transform: rotate(0.3deg); }
+
+.card:hover {
+  transform: rotate(0deg);
+}
+
+/* Rough SVG outline drawn by rough.js */
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Coming-soon: faded and not interactive */
+.comingSoon {
+  opacity: 0.38;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cardInner {
+  position: relative;
+  z-index: 1;
+  padding: 1.1rem 1.25rem 1rem;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  font-weight: normal;
+  color: var(--fd-foreground);
+  margin-bottom: 0.5rem;
+}
+
+.icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex-shrink: 0;
+  filter: invert(1) opacity(0.6);
+}
+
+.badge {
+  margin-left: auto;
+  padding: 0.1em 0.4em;
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fd-muted-foreground);
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.cardDescription {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--fd-muted-foreground);
+  line-height: 1.55;
+}

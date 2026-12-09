@@ -1,14 +1,23 @@
 ---
 title: "Volume 2: RAG"
 hide_table_of_contents: true
+hide_reading_time: true
 ---
-
-import DocCardList from '@theme/DocCardList';
 
 # Volume 2: RAG
 
 Retrieval-augmented generation from the baseline up: ingestion, chunking, embeddings,
-retrieval, query techniques, generation, and retrieval evaluation. It ends with a
-complete knowledge-base assistant and its eval report.
+retrieval, query techniques, generation, and retrieval evaluation.
 
-<DocCardList />
+<VolumeIndex comingSoon={[
+  {label: "Ingestion", description: "Parsing PDFs, web pages and Office files, quality checks, and running ingestion as a background job."},
+  {label: "Chunking", description: "Recursive splitting, semantic and document-type strategies, and how chunk size moves recall."},
+  {label: "Enriching chunks", description: "Contextual retrieval, resolving pronouns and acronyms, and extracting metadata at ingestion."},
+  {label: "Embeddings and the index", description: "Choosing an embedding model, Matryoshka dimensions, and how distance metrics and index types trade off."},
+  {label: "Retrieval", description: "BM25, hybrid search, reranking, relevance thresholds, and learned sparse retrieval."},
+  {label: "Filters and routing", description: "Metadata filters, permission-aware retrieval, routing across sources, and FAQ short-circuiting."},
+  {label: "The query side", description: "Rewriting follow-ups, multi-query retrieval, decomposition, and HyDE."},
+  {label: "Indexing beyond chunks", description: "Multi-vector, parent-child, proposition and summary indexing, and GraphRAG."},
+  {label: "Generation", description: "How many chunks and in what order, saying I don't know, and long context vs RAG."},
+  {label: "Measuring and running RAG", description: "Retrieval and answer metrics, eval libraries, caching, keeping the index fresh, and security."},
+]} />

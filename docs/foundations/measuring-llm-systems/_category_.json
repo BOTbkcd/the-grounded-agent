@@ -1,1 +1,1 @@
-{"label": "Measuring LLM systems", "position": 3, "link": {"type": "doc", "id": "foundations/measuring-llm-systems/tracing-with-langfuse"}}
+{"label": "Measuring LLM systems", "position": 3, "description": "How to measure whether your system is working: golden sets, LLM judges, and eval statistics.", "link": {"type": "doc", "id": "foundations/measuring-llm-systems/tracing-with-langfuse"}}

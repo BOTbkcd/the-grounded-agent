@@ -9,6 +9,7 @@ import StepFigure from '@site/src/components/StepFigure';
 import Tokens from '@site/src/components/Tokens';
 import {Questions, Q} from '@site/src/components/Questions';
 import Annotated from '@site/src/components/Annotated';
+import VolumeIndex from '@site/src/components/VolumeIndex';
 import CodeBlock from '@theme/CodeBlock';
 
 function H1({children, ...props}: ComponentProps<'h1'>) {
@@ -38,5 +39,6 @@ export default {
   Questions,
   Q,
   Annotated,
+  VolumeIndex,
   CodeBlock,
 };

@@ -37,8 +37,22 @@ function collectStats(node, stats) {
   }
 }
 
+function getFrontMatter(tree) {
+  const yaml = tree.children.find((n) => n.type === 'yaml');
+  if (!yaml) return {};
+  const result = {};
+  for (const line of yaml.value.split('\n')) {
+    const m = /^(\w+):\s*(.+)$/.exec(line.trim());
+    if (m) result[m[1]] = m[2];
+  }
+  return result;
+}
+
 export default function remarkReadingTime() {
   return (tree) => {
+    const fm = getFrontMatter(tree);
+    if (fm.hide_reading_time === 'true') return;
+
     const stats = {words: 0, codeLines: 0, diagrams: 0};
     collectStats(tree, stats);
 

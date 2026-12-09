@@ -1,1 +1,1 @@
-{"label": "The Toolkit", "position": 2, "link": {"type": "doc", "id": "foundations/the-toolkit/langchain-core-messages-and-chat-models"}}
+{"label": "The Toolkit", "position": 2, "description": "The libraries the rest of the book builds on: message types, graph state, tracing, and how vector databases work.", "link": {"type": "doc", "id": "foundations/the-toolkit/langchain-core-messages-and-chat-models"}}

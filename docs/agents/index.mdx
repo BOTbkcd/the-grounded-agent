@@ -1,14 +1,24 @@
 ---
 title: "Volume 3: Agents"
 hide_table_of_contents: true
+hide_reading_time: true
 ---
-
-import DocCardList from '@theme/DocCardList';
 
 # Volume 3: Agents
 
 When to build an agent and when not to, then workflows, tools, memory, human approval,
-agentic RAG, security and reliability. It ends with an agent built on the Volume 2
-assistant.
+agentic RAG, security and reliability.
 
-<DocCardList />
+<VolumeIndex comingSoon={[
+  {label: "What an agent is", description: "When not to build an agent, the reason-act-observe loop, your first agent in LangGraph, and stopping it."},
+  {label: "Workflow patterns", description: "Chaining, routing, fan-out, orchestrator-worker, reflection, and plan-then-execute."},
+  {label: "Tools", description: "Designing tools an agent can use, error messages as prompts, validation, parallel calls, and too many tools."},
+  {label: "MCP", description: "How Model Context Protocol works, using and building MCP servers, testing them, and MCP security."},
+  {label: "Context and memory", description: "What goes into the context window, threads, compacting long conversations, and long-term memory."},
+  {label: "Agentic RAG", description: "Retrieval as a tool, corrective RAG, Self-RAG, and adaptive retrieval compared with pipeline RAG."},
+  {label: "Humans in the loop", description: "Interrupts, approvals, editing a plan before it runs, and streaming progress to users."},
+  {label: "Multi-agent systems", description: "When to use multiple agents, supervisor-subagent patterns, handoffs, and failure modes."},
+  {label: "Security", description: "Prompt injection, least privilege, screening tool calls, sandboxing, guardrails, and red-teaming."},
+  {label: "Evaluating agents", description: "Outcome and trajectory evals, checking tool calls, simulated users, and regression evals in CI."},
+  {label: "Reliability, cost and operations", description: "Retries, timeouts, controlling cost in the loop, latency, and prompt versioning."},
+]} />

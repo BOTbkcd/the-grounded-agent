@@ -1,1 +1,1 @@
-{"label": "How LLMs behave", "position": 1, "link": {"type": "doc", "id": "foundations/how-llms-behave/what-an-llm-call-is"}}
+{"label": "How LLMs behave", "position": 1, "description": "What an LLM call actually does: tokens, context windows, hallucination, structured outputs, and how to pick a model.", "link": {"type": "doc", "id": "foundations/how-llms-behave/what-an-llm-call-is"}}
