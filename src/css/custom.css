@@ -309,6 +309,30 @@ body {
   display: none;
 }
 
+.navbar__search-input {
+  width: 2rem;
+  transition: width 200ms ease;
+  padding: 0 0.5rem 0 2rem;
+}
+
+.navbar__search-input:focus {
+  width: 12rem;
+}
+
+.navbar__search:not(:focus-within) [class*='searchHintContainer'] {
+  display: none;
+}
+
+.navbar__items--right > :last-child {
+  padding-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar__search-input {
+    transition: none;
+  }
+}
+
 .navbar__search::before {
   content: '';
   position: absolute;
