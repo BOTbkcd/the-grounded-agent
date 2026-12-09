@@ -1,0 +1,48 @@
+.collapseTab {
+  display: none;
+}
+
+@media (min-width: 997px) {
+  .collapseTab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    /* --doc-sidebar-width is a :root variable = 300px */
+    left: calc(var(--doc-sidebar-width) - 1px);
+    z-index: 100;
+
+    width: 18px;
+    height: 48px;
+    padding: 0;
+    margin: 0;
+
+    background-color: var(--fd-card);
+    border: 1px solid var(--fd-border);
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+    cursor: pointer;
+
+    opacity: 0.2;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  .collapseTab:hover,
+  .collapseTab:focus-visible,
+  .sidebarHovered {
+    opacity: 1;
+    background-color: var(--fd-muted);
+    outline: none;
+  }
+
+  .arrow {
+    /* Rotate the chevrons-right icon to point left */
+    transform: rotate(180deg);
+    width: 12px;
+    height: 12px;
+    opacity: 0.7;
+  }
+}
