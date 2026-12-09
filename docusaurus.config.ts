@@ -4,6 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 import fs from 'node:fs';
 import remarkCodeFile from './plugins/remark-code-file.mjs';
 import remarkCodeDefaults from './plugins/remark-code-defaults.mjs';
+import remarkReadingTime from './plugins/remark-reading-time.mjs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -94,7 +95,11 @@ const config: Config = {
           },
           // ```python file=path/from/repo/root#region pulls code from tested files;
           // then every code block gets line numbers and a language.
-          remarkPlugins: [[remarkCodeFile, {root: process.cwd()}], remarkCodeDefaults],
+          remarkPlugins: [
+            [remarkCodeFile, {root: process.cwd()}],
+            remarkCodeDefaults,
+            remarkReadingTime,
+          ],
           // The site lives at the repo root.
           editUrl: undefined,
           showLastUpdateTime: false,
@@ -109,6 +114,8 @@ const config: Config = {
       } satisfies Preset.Options,
     ],
   ],
+
+  plugins: ['docusaurus-plugin-llms'],
 
   themes: [
     [

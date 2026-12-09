@@ -203,18 +203,74 @@ body {
 /* Article column — left border + light tint for separation without enclosing the margin note area. */
 .docs-doc-page article {
   background-color: var(--fd-card);
-  border-left: 2px solid var(--fd-border);
   overflow: visible;
-  padding: 2rem 2.5rem 3rem;
+  padding: 2rem 2.5rem 3rem 3.5rem;
   margin: 1.5rem 0;
   max-width: var(--article-width);
   border-radius: 0 1rem 1rem 0;
+  position: relative;
+}
+
+/* Notebook rings along the left edge */
+.docs-doc-page article::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -1rem;
+  bottom: 0;
+  width: 3rem;
+  background-image:
+    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40"><linearGradient id="wire" gradientUnits="userSpaceOnUse" x1="0.5" y1="0" x2="30.5" y2="0"><stop stop-color="%2335353a"/><stop offset=".5" stop-color="%237f7f83"/><stop offset="1" stop-color="%2335353a"/></linearGradient><circle cx="28" cy="20" r="6" fill="%230d0b17" stroke="%23585860" stroke-width="1"/><path d="M3 20 H28" stroke="url(%23wire)" stroke-width="5" stroke-linecap="round"/></svg>');
+  background-size: 3rem 3.5rem;
+  background-repeat: no-repeat space;
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 /* Text inside the card fills it fully. No inner max-width needed. */
 .theme-doc-markdown {
   max-width: 100%;
   counter-reset: aside;
+}
+
+.theme-doc-markdown .reading-time {
+  position: absolute;
+  top: -0.85rem;
+  right: 2.5rem;
+  z-index: 1;
+  width: max-content;
+  margin: 0;
+  padding: 0.05rem 0.6rem;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--fd-primary);
+  background: var(--fd-background);
+  border: 1px solid var(--paper-edge);
+  border-radius: 3px;
+  transform: rotate(1.5deg);
+  pointer-events: none;
+}
+
+.theme-doc-markdown ul {
+  list-style: none;
+  padding-inline-start: 1.45rem;
+}
+
+.theme-doc-markdown ul > li {
+  position: relative;
+}
+
+.theme-doc-markdown ul > li::before {
+  content: '';
+  position: absolute;
+  top: 0.525em;
+  inset-inline-start: -1.45rem;
+  width: 1rem;
+  height: 0.6rem;
+  background-color: #b4adff;
+  -webkit-mask: url('/img/arrow-right.svg') center / contain no-repeat;
+  mask: url('/img/arrow-right.svg') center / contain no-repeat;
 }
 
 .theme-doc-markdown p + ul {

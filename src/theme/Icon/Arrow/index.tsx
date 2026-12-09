@@ -11,7 +11,7 @@ export default function IconArrow({
 }: Props): ReactNode {
   return (
     <IconAsset
-      file="chevrons-left.svg"
+      file="chevrons-right.svg"
       width={width}
       height={height}
       color={color}
