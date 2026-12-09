@@ -19,6 +19,47 @@
   gap: 0.5rem;
 }
 
+.suggestion {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  max-width: 36rem;
+}
+
+.suggestionLabel {
+  color: var(--fd-muted-foreground);
+  font-size: 0.875rem;
+}
+
+.suggestionInput {
+  background: var(--fd-background);
+  border: 1px solid var(--fd-border);
+  border-radius: 0.5rem;
+  color: var(--fd-foreground);
+  font: inherit;
+  min-height: 5rem;
+  padding: 0.65rem 0.75rem;
+  resize: vertical;
+}
+
+.suggestionInput:focus-visible {
+  outline: 2px solid var(--fd-primary);
+  outline-offset: 2px;
+}
+
+.suggestionInput:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.suggestionFooter {
+  align-items: center;
+  color: var(--fd-muted-foreground);
+  display: flex;
+  font-size: 0.8rem;
+  justify-content: space-between;
+}
+
 .button {
   align-items: center;
   background: transparent;

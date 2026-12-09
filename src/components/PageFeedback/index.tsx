@@ -4,6 +4,9 @@ import IconAsset from '@site/src/components/IconAsset';
 import styles from './styles.module.css';
 
 type Choice = 'helpful' | 'not_helpful';
+type PendingAction =
+  | {kind: 'vote'; choice: Choice}
+  | {kind: 'comment'; choice: Choice; comment: string};
 type FeedbackConfig = {apiUrl?: string; turnstileSiteKey?: string};
 type TurnstileOptions = {
   sitekey: string;
@@ -81,8 +84,8 @@ function getVisitorId(): string | null {
   }
 }
 
-function endpoint(apiUrl: string): string {
-  return apiUrl.replace(/\/+$/, '') + '/votes';
+function endpoint(apiUrl: string, path = '/votes'): string {
+  return apiUrl.replace(/\/+$/, '') + path;
 }
 
 export default function PageFeedback({pageId}: {pageId: string}) {
@@ -95,61 +98,85 @@ export default function PageFeedback({pageId}: {pageId: string}) {
   const enabled = Boolean(apiUrl && turnstileSiteKey);
   const widgetContainerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
-  const pendingChoiceRef = useRef<Choice | null>(null);
-  const submitVoteRef = useRef<(choice: Choice, token: string) => Promise<void>>(
-    async () => {},
-  );
+  const pendingActionRef = useRef<PendingAction | null>(null);
+  const submitActionRef = useRef<
+    (action: PendingAction, token: string) => Promise<void>
+  >(async () => {});
   const [helpful, setHelpful] = useState<number | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
+  const [suggestion, setSuggestion] = useState('');
+  const [suggestionSaved, setSuggestionSaved] = useState(false);
   const [widgetReady, setWidgetReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
 
-  const submitVote = useCallback(
-    async (selectedChoice: Choice, token: string) => {
+  const submitAction = useCallback(
+    async (action: PendingAction, token: string) => {
       try {
         const visitorId = getVisitorId();
         if (!visitorId) {
           throw new Error('storage');
         }
-        const response = await fetch(endpoint(apiUrl), {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            pageId,
-            choice: selectedChoice,
-            visitorId,
-            turnstileToken: token,
-          }),
-        });
+        const isComment = action.kind === 'comment';
+        const response = await fetch(
+          endpoint(apiUrl, isComment ? '/comments' : '/votes'),
+          {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              pageId,
+              choice: action.choice,
+              visitorId,
+              turnstileToken: token,
+              ...(action.kind === 'comment'
+                ? {comment: action.comment}
+                : {}),
+            }),
+          },
+        );
         if (response.status === 429) {
           throw new Error('rate-limited');
+        }
+        if (response.status === 409) {
+          throw new Error('vote-required');
         }
         if (!response.ok) {
           throw new Error('request-failed');
         }
-        const result = (await response.json()) as VoteResponse;
-        if (!Number.isInteger(result.helpful) || result.helpful < 0) {
-          throw new Error('invalid-response');
+        if (isComment) {
+          const result = (await response.json()) as {saved: boolean};
+          if (result.saved !== true) {
+            throw new Error('invalid-response');
+          }
+          setSuggestionSaved(true);
+          setMessage('Thanks for the suggestion.');
+        } else {
+          const result = (await response.json()) as VoteResponse;
+          if (!Number.isInteger(result.helpful) || result.helpful < 0) {
+            throw new Error('invalid-response');
+          }
+          setHelpful(result.helpful);
+          setChoice(action.choice);
+          setSuggestionSaved(false);
+          try {
+            localStorage.setItem(
+              'page-feedback:choice:' + pageId,
+              action.choice,
+            );
+          } catch {
+            setMessage('Vote saved; this browser may not remember your choice.');
+            return;
+          }
+          setMessage('Thanks for your feedback.');
         }
-        setHelpful(result.helpful);
-        setChoice(selectedChoice);
-        try {
-          localStorage.setItem(
-            'page-feedback:choice:' + pageId,
-            selectedChoice,
-          );
-        } catch {
-          setMessage('Vote saved; this browser may not remember your choice.');
-          return;
-        }
-        setMessage('Thanks for your feedback.');
       } catch (error) {
-        setMessage(
+        const errorMessage =
           error instanceof Error && error.message === 'rate-limited'
             ? 'Please wait a moment before trying again.'
-            : 'Feedback could not be saved. Please try again.',
-        );
+            : error instanceof Error && error.message === 'vote-required'
+              ? 'Please vote again before sending a suggestion.'
+              : 'Feedback could not be saved. Please try again.';
+        setMessage(errorMessage);
       } finally {
         setIsSubmitting(false);
         if (widgetIdRef.current) {
@@ -159,7 +186,7 @@ export default function PageFeedback({pageId}: {pageId: string}) {
     },
     [apiUrl, pageId],
   );
-  submitVoteRef.current = submitVote;
+  submitActionRef.current = submitAction;
 
   useEffect(() => {
     if (!enabled) {
@@ -168,6 +195,8 @@ export default function PageFeedback({pageId}: {pageId: string}) {
     let cancelled = false;
     setHelpful(null);
     setChoice(readChoice(pageId));
+    setSuggestion('');
+    setSuggestionSaved(false);
     setMessage('');
     void fetch(endpoint(apiUrl) + '?pageId=' + encodeURIComponent(pageId))
       .then(async (response) => {
@@ -208,19 +237,19 @@ export default function PageFeedback({pageId}: {pageId: string}) {
           size: 'invisible',
           execution: 'execute',
           callback: (token) => {
-            const selectedChoice = pendingChoiceRef.current;
-            pendingChoiceRef.current = null;
-            if (selectedChoice) {
-              void submitVoteRef.current(selectedChoice, token);
+            const action = pendingActionRef.current;
+            pendingActionRef.current = null;
+            if (action) {
+              void submitActionRef.current(action, token);
             }
           },
           'error-callback': () => {
-            pendingChoiceRef.current = null;
+            pendingActionRef.current = null;
             setIsSubmitting(false);
             setMessage('Verification failed. Please try again.');
           },
           'expired-callback': () => {
-            pendingChoiceRef.current = null;
+            pendingActionRef.current = null;
             setIsSubmitting(false);
             setMessage('Verification expired. Please try again.');
           },
@@ -247,13 +276,37 @@ export default function PageFeedback({pageId}: {pageId: string}) {
     if (!widgetReady || isSubmitting || !widgetIdRef.current) {
       return;
     }
-    pendingChoiceRef.current = selectedChoice;
+    pendingActionRef.current = {kind: 'vote', choice: selectedChoice};
     setIsSubmitting(true);
     setMessage('Checking your vote…');
     try {
       window.turnstile?.execute(widgetIdRef.current);
     } catch {
-      pendingChoiceRef.current = null;
+      pendingActionRef.current = null;
+      setIsSubmitting(false);
+      setMessage('Verification failed. Please try again.');
+    }
+  }
+
+  function sendSuggestion() {
+    const comment = suggestion.trim();
+    if (
+      !widgetReady ||
+      isSubmitting ||
+      !widgetIdRef.current ||
+      !choice ||
+      !comment
+    ) {
+      return;
+    }
+    pendingActionRef.current = {kind: 'comment', choice, comment};
+    setSuggestionSaved(false);
+    setIsSubmitting(true);
+    setMessage('Checking your suggestion…');
+    try {
+      window.turnstile?.execute(widgetIdRef.current);
+    } catch {
+      pendingActionRef.current = null;
       setIsSubmitting(false);
       setMessage('Verification failed. Please try again.');
     }
@@ -286,8 +339,40 @@ export default function PageFeedback({pageId}: {pageId: string}) {
           Not helpful
         </button>
       </div>
+      {choice && (
+        <div className={styles.suggestion}>
+          <label
+            className={styles.suggestionLabel}
+            htmlFor="page-feedback-suggestion">
+            Any ideas to make this page more useful? (optional)
+          </label>
+          <textarea
+            className={styles.suggestionInput}
+            id="page-feedback-suggestion"
+            maxLength={500}
+            value={suggestion}
+            disabled={isSubmitting}
+            placeholder="Share a suggestion…"
+            onChange={(event) => {
+              setSuggestion(event.target.value);
+              setSuggestionSaved(false);
+            }}
+          />
+          <div className={styles.suggestionFooter}>
+            <span>{suggestion.length}/500</span>
+            <button
+              className={styles.button}
+              type="button"
+              disabled={!widgetReady || isSubmitting || !suggestion.trim()}
+              onClick={sendSuggestion}>
+              {suggestionSaved ? 'Update suggestion' : 'Send suggestion'}
+            </button>
+          </div>
+        </div>
+      )}
       <span className={styles.status} role="status" aria-live="polite">
-        {message === 'Thanks for your feedback.' && (
+        {(message === 'Thanks for your feedback.' ||
+          message === 'Thanks for the suggestion.') && (
           <IconAsset file="tick.svg" width={14} height={14} />
         )}
         {message}
