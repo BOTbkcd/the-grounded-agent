@@ -1,1 +1,1 @@
-{"label": "The baseline", "position": 1, "description": "A working RAG pipeline before any optimisation: load, embed, retrieve, generate.", "link": {"type": "doc", "id": "rag/the-baseline/types-of-rag"}}
+{"label": "The baseline", "position": 1, "description": "A working RAG pipeline before any optimisation: load, embed, retrieve, generate.", "link": {"type": "doc", "id": "rag/the-baseline/types-of-rag"}, "className": "sidebar-category"}

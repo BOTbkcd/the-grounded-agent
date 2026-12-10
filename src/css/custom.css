@@ -65,6 +65,7 @@
   --fd-accent: #413d66;
   --fd-accent-foreground: #d0ccff;
   --fd-primary: #b4adff;           /* soft lavender — the purple accent */
+  --fd-sidebar-category: #afc39a;
   --fd-primary-foreground: #f5f5f5;
   --fd-secondary: #3a3a41;
   --fd-secondary-foreground: #e6e6eb;
@@ -471,6 +472,120 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fd-foreground);
+}
+
+/* Tree rails connect each volume to its categories and lessons. */
+.sidebar-volume {
+  --sidebar-tree-line: color-mix(in srgb, var(--fd-primary) 54%, transparent);
+}
+
+.sidebar-category {
+  --sidebar-tree-line: color-mix(in srgb, var(--fd-primary) 54%, transparent);
+}
+
+.sidebar-volume > .menu__list,
+.sidebar-category > .menu__list {
+  margin-inline-start: 0.45rem;
+  padding-inline-start: 0.7rem;
+  position: relative;
+}
+
+.sidebar-volume > .menu__list::before,
+.sidebar-category > .menu__list::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  height: 1.05rem;
+  border-inline-start: 1px solid var(--sidebar-tree-line);
+  pointer-events: none;
+}
+
+.sidebar-volume > .menu__list > .menu__list-item,
+.sidebar-category > .menu__list > .menu__list-item {
+  position: relative;
+}
+
+.sidebar-volume > .menu__list > .menu__list-item::before,
+.sidebar-category > .menu__list > .menu__list-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -0.7rem;
+  top: 1.05rem;
+  width: 0.7rem;
+  border-block-start: 1px solid var(--sidebar-tree-line);
+}
+
+.sidebar-volume > .menu__list > .menu__list-item:not(:last-child)::after,
+.sidebar-category > .menu__list > .menu__list-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -0.7rem;
+  top: 1.05rem;
+  bottom: -1.3rem;
+  border-inline-start: 1px solid var(--sidebar-tree-line);
+  pointer-events: none;
+}
+
+.sidebar-volume > .menu__list-item-collapsible > .menu__link,
+.sidebar-volume > .menu__link,
+.sidebar-category > .menu__list-item-collapsible > .menu__link,
+.sidebar-category > .menu__link {
+  position: relative;
+  padding-inline-start: 1.8rem;
+}
+
+.sidebar-volume > .menu__list-item-collapsible > .menu__link,
+.sidebar-volume > .menu__link {
+  color: var(--fd-primary);
+  font-weight: 600;
+}
+
+.sidebar-volume > .menu__list-item-collapsible:has(> .menu__link--active),
+.sidebar-category > .menu__list-item-collapsible:has(> .menu__link--active) {
+  background: color-mix(in srgb, var(--fd-primary) 12%, var(--fd-muted));
+}
+
+.sidebar-category > .menu__list-item-collapsible > .menu__link--active {
+  color: var(--fd-sidebar-category) !important;
+}
+
+.sidebar-category > .menu__list-item-collapsible > .menu__link,
+.sidebar-category > .menu__link {
+  color: var(--fd-sidebar-category);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.sidebar-volume > .menu__list-item-collapsible > .menu__link::before,
+.sidebar-volume > .menu__link::before,
+.sidebar-category > .menu__list-item-collapsible > .menu__link::before,
+.sidebar-category > .menu__link::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.45rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  background-color: var(--fd-primary);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+.sidebar-volume > .menu__list-item-collapsible > .menu__link::before,
+.sidebar-volume > .menu__link::before {
+  -webkit-mask-image: url('/img/layer.svg');
+  mask-image: url('/img/layer.svg');
+}
+
+.sidebar-category > .menu__list-item-collapsible > .menu__link::before,
+.sidebar-category > .menu__link::before {
+  background-color: var(--fd-sidebar-category);
+  -webkit-mask-image: url('/img/tree-2.svg');
+  mask-image: url('/img/tree-2.svg');
 }
 
 /* ---------------------------------------------------------------------------
