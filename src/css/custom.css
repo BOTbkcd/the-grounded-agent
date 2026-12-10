@@ -209,6 +209,7 @@ body {
   max-width: var(--article-width);
   border-radius: 0 1rem 1rem 0;
   position: relative;
+  z-index: 1;
 }
 
 /* Notebook rings along the left edge */

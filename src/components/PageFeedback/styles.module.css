@@ -1,117 +1,454 @@
+/* ── article-end sentinel ────────────────────────────────── */
 .feedback {
-  align-items: center;
-  border-top: 1px solid var(--fd-border);
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin-top: 2rem;
-  padding-top: 1.25rem;
+  justify-content: center;
+  margin: 4rem auto 0;
+  overflow: visible;
+  position: relative;
+  z-index: 0;
 }
 
-.prompt {
-  color: var(--fd-muted-foreground);
-  font-size: 0.9rem;
+.sentinel {
+  height: 1px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 1px;
+}
+
+/* ── centered page-end feedback card ─────────────────────── */
+.card {
+  --postit-ink: var(--fd-foreground);
+  --postit-muted: var(--fd-accent-foreground);
+  --postit-helpful: var(--annot-green);
+  --postit-unhelpful: var(--annot-red);
+  --postit-on-accent: var(--fd-background);
+  --postit-focus: var(--fd-foreground);
+  --postit-line: color-mix(in srgb, var(--postit-ink) 34%, transparent);
+
+  background: transparent;
+  border: 0;
+  border-radius: 0.35rem;
+  box-shadow: none;
+  align-items: center;
+  box-sizing: border-box;
+  color: var(--postit-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1.4rem 1rem 1rem;
+  isolation: isolate;
+  pointer-events: none;
+  position: relative;
+  text-align: center;
+  transform: translate3d(0, 0.65rem, 0);
+  visibility: hidden;
+  opacity: 0;
+  width: min(30rem, calc(100vw - 2rem));
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 0s linear 360ms,
+    box-shadow 220ms ease;
+}
+
+.card::before {
+  background: #252338;
+  border-radius: 0.25rem;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+  content: '';
+  inset: 5px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+}
+
+.cardVisible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.outline {
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  z-index: 1;
+}
+
+/* ── label tag on the top edge ───────────────────────────── */
+.tag {
+  background: var(--fd-accent);
+  border: 1px solid color-mix(in srgb, var(--postit-ink) 28%, transparent);
+  border-radius: 3px;
+  color: var(--postit-ink);
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  left: 50%;
+  line-height: 1.4;
+  padding: 0.05rem 0.6rem;
+  pointer-events: none;
+  position: absolute;
+  top: -0.85rem;
+  transform: translateX(-50%) rotate(-1.5deg);
+  white-space: nowrap;
+  z-index: 3;
+}
+
+/* ── card content sits above the rough outline ───────────── */
+.actions,
+.followup,
+.details,
+.suggestion,
+.status,
+.savingDots {
+  position: relative;
+  z-index: 2;
 }
 
 .actions {
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.8rem;
+  justify-content: center;
 }
 
+/* ── vote buttons and gently collapsing labels ───────────── */
+.voteBtn {
+  align-items: center;
+  background: transparent;
+  border: 1.5px solid var(--postit-line);
+  border-radius: 999px;
+  color: var(--postit-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.875rem;
+  gap: 0.4rem;
+  min-height: 2.65rem;
+  overflow: hidden;
+  padding: 0.4rem 0.6rem;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 220ms ease,
+    gap 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 220ms ease;
+}
+
+.voteLabel {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+
+.voteLabel[data-label='helpful'] {
+  max-width: 4.5rem;
+}
+
+.voteLabel[data-label='glad'] {
+  max-width: 7.3rem;
+}
+
+.voteLabel[data-label='not-helpful'] {
+  max-width: 5.4rem;
+}
+
+.voteLabel[data-label='unclear'] {
+  max-width: 12.5rem;
+}
+
+.voteLabel[data-label='collapsed'] {
+  max-width: 0;
+  opacity: 0;
+}
+
+.voteCount {
+  border-left: 1px solid var(--postit-line);
+  font-size: 0.78em;
+  opacity: 0.75;
+  padding-left: 0.4rem;
+}
+
+.voteBtnCollapsed {
+  gap: 0;
+  padding-inline: 0.8rem;
+}
+
+.voteBtn:hover:not(:disabled) {
+  border-color: var(--fd-primary);
+  color: var(--postit-ink);
+  transform: translateY(-2px);
+}
+
+.voteBtn[aria-pressed='true'] {
+  border-width: 2px;
+}
+
+.voteBtn[aria-pressed='true'].voteBtnHelpful {
+  background: var(--postit-helpful);
+  border-color: var(--postit-helpful);
+  color: var(--postit-on-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--postit-helpful) 25%, transparent);
+}
+
+.voteBtn[aria-pressed='true'].voteBtnNotHelpful {
+  background: var(--postit-unhelpful);
+  border-color: var(--postit-unhelpful);
+  color: var(--postit-on-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--postit-unhelpful) 25%, transparent);
+}
+
+.voteBtn:active:not(:disabled) {
+  transform: scale(0.94);
+  transition-duration: 80ms;
+}
+
+.voteBtn:focus-visible {
+  outline: 2px solid var(--postit-focus);
+  outline-offset: 3px;
+}
+
+.voteBtn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* ── smoothly expanding follow-up ────────────────────────── */
+.details,
+.suggestionExpansion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  width: 100%;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.detailsOpen,
+.suggestionExpansionOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.detailsInner,
+.suggestionClip {
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.detailsInner {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.followup + .suggestionExpansionOpen,
+.suggestionExpansion + .status {
+  margin-top: 0.8rem;
+}
+
+.followup {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: center;
+}
+
+.starLink,
+.noteToggle {
+  color: var(--postit-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  transition: color 140ms ease;
+}
+
+.starLink {
+  align-items: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--annot-yellow) 55%, transparent);
+  color: var(--annot-yellow);
+  display: inline-flex;
+  gap: 0.25rem;
+  text-decoration: none;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.noteToggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--postit-muted) 45%, transparent);
+}
+
+.starLink:hover,
+.noteToggle:hover {
+  color: var(--postit-ink);
+}
+
+.starLink:hover {
+  border-color: var(--annot-yellow);
+  color: var(--annot-yellow);
+  text-decoration: none;
+}
+
+.starLink:focus-visible,
+.noteToggle:focus-visible {
+  outline: 2px solid var(--postit-focus);
+  outline-offset: 3px;
+}
+
+/* ── comment box ─────────────────────────────────────────── */
 .suggestion {
   display: grid;
-  flex-basis: 100%;
   gap: 0.5rem;
-  max-width: 36rem;
+  width: 100%;
 }
 
 .suggestionLabel {
-  color: var(--fd-muted-foreground);
+  color: var(--postit-muted);
   font-size: 0.875rem;
 }
 
 .suggestionInput {
   background: var(--fd-background);
-  border: 1px solid var(--fd-border);
+  border: 1.5px solid color-mix(in srgb, var(--postit-ink) 32%, transparent);
   border-radius: 0.5rem;
-  color: var(--fd-foreground);
+  color: var(--postit-ink);
   font: inherit;
+  font-size: 0.875rem;
   min-height: 5rem;
   padding: 0.65rem 0.75rem;
   resize: vertical;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .suggestionInput:focus-visible {
-  outline: 2px solid var(--fd-primary);
-  outline-offset: 2px;
+  border-color: var(--fd-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fd-primary) 18%, transparent);
+  outline: none;
 }
 
 .suggestionInput:disabled {
-  cursor: wait;
-  opacity: 0.6;
+  cursor: default;
+  opacity: 0.65;
 }
 
 .suggestionFooter {
   align-items: center;
-  color: var(--fd-muted-foreground);
+  color: var(--postit-muted);
   display: flex;
   font-size: 0.8rem;
-  justify-content: space-between;
+  gap: 0.85rem;
+  justify-content: center;
 }
 
-.button {
+.status,
+.savingDots {
   align-items: center;
-  background: transparent;
-  border: 1px solid var(--fd-border);
-  border-radius: 999px;
-  color: var(--fd-foreground);
-  cursor: pointer;
-  display: inline-flex;
-  font: inherit;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  gap: 0.4rem;
-  padding: 0.4rem 0.8rem;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
-}
-
-.button:hover:not(:disabled),
-.button[aria-pressed='true'] {
-  background: var(--fd-accent);
-  border-color: var(--fd-primary);
-  color: var(--fd-accent-foreground);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--fd-primary);
-  outline-offset: 2px;
-}
-
-.button:disabled {
-  cursor: wait;
-  opacity: 0.6;
+  color: var(--postit-muted);
+  display: flex;
+  font-size: 0.8rem;
+  gap: 0.35rem;
 }
 
 .status {
-  align-items: center;
-  color: var(--fd-muted-foreground);
-  display: flex;
-  flex-basis: 100%;
-  font-size: 0.8rem;
-  gap: 0.35rem;
-  min-height: 1.2em;
+  justify-content: center;
+  text-align: center;
 }
 
+/* ── send button ─────────────────────────────────────────── */
+.sendBtn {
+  align-items: center;
+  background: transparent;
+  border: 1.5px solid var(--postit-line);
+  border-radius: 999px;
+  color: var(--postit-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.8rem;
+  transition:
+    border-color 180ms ease,
+    color 160ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sendBtn:hover:not(:disabled) {
+  border-color: var(--fd-primary);
+  color: var(--postit-ink);
+  transform: translateY(-1px);
+}
+
+.sendBtn:focus-visible {
+  outline: 2px solid var(--postit-focus);
+  outline-offset: 3px;
+}
+
+.sendBtn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ── hidden turnstile widget ─────────────────────────────── */
 .turnstile {
-  flex-basis: 100%;
+  display: none;
+}
+
+/* ── animated saving dots ────────────────────────────────── */
+.savingDots::after {
+  animation: dots 1.2s steps(4, end) infinite;
+  content: '';
+}
+
+@keyframes dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+  100% { content: ''; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button {
+  .card,
+  .voteBtn,
+  .voteLabel,
+  .details,
+  .suggestionExpansion,
+  .starLink,
+  .sendBtn {
     transition: none;
+  }
+
+  .voteBtn:hover:not(:disabled),
+  .voteBtn:active:not(:disabled),
+  .starLink:hover,
+  .sendBtn:hover:not(:disabled) {
+    box-shadow: none;
+    transform: none;
   }
 }

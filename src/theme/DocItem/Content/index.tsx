@@ -6,11 +6,13 @@ import PageFeedback from '@site/src/components/PageFeedback';
 export default function DocItemContentWithFeedback(
   props: ComponentProps<typeof DocItemContent>,
 ): ReactNode {
-  const {metadata} = useDoc();
+  const {metadata, frontMatter} = useDoc();
   return (
     <>
       <DocItemContent {...props} />
-      <PageFeedback pageId={metadata.id} />
+      {frontMatter.slug !== '/' && !frontMatter.hide_reading_time && (
+        <PageFeedback pageId={metadata.id} />
+      )}
     </>
   );
 }
