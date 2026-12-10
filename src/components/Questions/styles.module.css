@@ -38,6 +38,7 @@
 }
 
 .summary {
+  list-style: none;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -49,6 +50,14 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.summary::marker {
+  content: '';
+}
+
+.summary::-webkit-details-marker {
+  display: none;
 }
 
 .summary:focus-visible {

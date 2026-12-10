@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import clsx from 'clsx';
 import rough from 'roughjs';
 import styles from './styles.module.css';
@@ -33,9 +33,8 @@ type QProps = {
 
 /** One question card. The answer is the body, hidden until the reader opens it. */
 export function Q({ask, pause, children}: QProps): ReactNode {
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDetailsElement>(null);
   const outlineRef = useRef<SVGSVGElement>(null);
-  const answerId = useId();
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
@@ -70,18 +69,12 @@ export function Q({ask, pause, children}: QProps): ReactNode {
   }, []);
 
   return (
-    <div
+    <details
       ref={cardRef}
       className={clsx(styles.card, pause && styles.pause, expanded && styles.expanded)}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
-      <button
-        type="button"
-        id={`${answerId}-toggle`}
-        className={styles.summary}
-        aria-expanded={expanded}
-        aria-controls={`${answerId}-answer`}
-        onClick={() => setExpanded((value) => !value)}
-      >
+      <summary className={styles.summary}>
         {pause && <span className={styles.tag}>pause and think</span>}
         <svg ref={outlineRef} className={styles.outline} aria-hidden="true" focusable="false" />
         <span className={styles.bubble} aria-hidden="true">
@@ -91,9 +84,8 @@ export function Q({ask, pause, children}: QProps): ReactNode {
         <span className={styles.toggle} aria-hidden="true">
           +
         </span>
-      </button>
+      </summary>
       <div
-        id={`${answerId}-answer`}
         className={styles.answerClip}
         aria-hidden={!expanded}
         inert={!expanded}
@@ -102,6 +94,6 @@ export function Q({ask, pause, children}: QProps): ReactNode {
           <div className={styles.answer}>{children}</div>
         </div>
       </div>
-    </div>
+    </details>
   );
 }
