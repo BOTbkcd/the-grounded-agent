@@ -356,6 +356,9 @@ body {
     backdrop-filter: none;
   }
 
+  .col {
+    padding-right: 0.5rem;
+  }
   .navbar__items--right .navbar__search {
     display: none;
   }
