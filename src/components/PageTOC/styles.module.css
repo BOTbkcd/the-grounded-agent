@@ -3,6 +3,29 @@
   top: calc(var(--navbar-height, 3.5rem) + 0.75rem);
   right: 1.5rem;
   z-index: 100;
+  transform: translateX(calc(100% + 1.5rem));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease,
+    visibility 0s linear 180ms;
+}
+
+.visible {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .visible {
+    transition: none;
+  }
 }
 
 .trigger {

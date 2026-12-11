@@ -8,9 +8,25 @@ export default function PageTOC(): React.ReactElement | null {
   const listIconUrl = useBaseUrl('/img/list.svg');
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [open, setOpen] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
   const [activeId, setActiveId] = useState<string>('');
   const popoverRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let hideTimer: number | undefined;
+    const handleScroll = () => {
+      setIsScrolling(true);
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => setIsScrolling(false), 2000);
+    };
+    window.addEventListener('scroll', handleScroll, {passive: true});
+    if (window.scrollY > 0) handleScroll();
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+    };
+  }, []);
 
   // Collect headings from the article on mount (and after navigation).
   useEffect(() => {
@@ -86,7 +102,7 @@ export default function PageTOC(): React.ReactElement | null {
   if (headings.length === 0) return null;
 
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} ${isScrolling || open ? styles.visible : ''}`}>
       <button
         ref={buttonRef}
         className={styles.trigger}
