@@ -286,8 +286,28 @@ body {
 }
 
 /* Pagination nav aligns with the article card. */
-.docs-doc-page .pagination-nav {
+.pagination-nav {
   max-width: var(--article-width);
+}
+
+@media (max-width: 600px) {
+  .pagination-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination-nav__link--next {
+    grid-column: 1;
+  }
+
+  .docs-doc-page article {
+    padding: 1.5rem 1rem 2rem 2rem;
+  }
+
+  .docs-doc-page .theme-doc-markdown h1 {
+    font-size: 2rem;
+    line-height: 1.25;
+    margin-bottom: 1.25rem;
+  }
 }
 
 /* Edit/last-updated row also aligns. */
@@ -782,6 +802,12 @@ blockquote {
 
 .footer__links {
   margin-bottom: 0rem;
+}
+
+@media (max-width: 600px) {
+  .footer__links {
+    place-items: center;
+  }
 }
 
 .footer__link-item {
