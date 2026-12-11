@@ -392,9 +392,21 @@ body {
     box-sizing: border-box;
   }
 
+  .navbar-sidebar__item > .navbar__search > [class*='searchBar'] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .navbar-sidebar__item .navbar__search [class*='dropdownMenu'] {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
   .navbar-sidebar__item > .navbar__search .navbar__search-input,
   .navbar-sidebar__item > .navbar__search .navbar__search-input:focus {
-    width: 100%;
+    width: 100% !important;
+    max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
     padding: 0 0.75rem 0 2.5rem;
