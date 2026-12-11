@@ -55,9 +55,9 @@ The examples run, and you can inspect every step. Volume 1 shows how to trace ev
 
 | Volume | Covers |
 |---|---|
-| 1. Foundations | How LLM calls behave and how to measure an LLM system |
-| 2. RAG | Parsing, chunking, retrieval, reranking, query techniques, generation and retrieval evaluation |
-| 3. Agents | Workflows and agents, tools, memory, human approval, agentic RAG, security and reliability |
+| 1.&nbsp;Foundations | How LLM calls behave and how to measure an LLM system |
+| 2.&nbsp;RAG | Parsing, chunking, retrieval, reranking, query techniques, generation and retrieval evaluation |
+| 3.&nbsp;Agents | Workflows and agents, tools, memory, human approval, agentic RAG, security and reliability |
 
 
 Chapter numbers and exact experiments can shift as lessons are tested and merged. Check the site navigation for the current ordering.
