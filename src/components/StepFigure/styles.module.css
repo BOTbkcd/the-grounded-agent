@@ -44,17 +44,22 @@
 
 .button {
   all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
   cursor: pointer;
   font-family: var(--font-hand);
   font-size: 0.95rem;
   min-width: 6rem;
+  gap: 7px;
   padding: 0.1rem 0.6rem;
   text-align: center;
   border: 1.5px solid #5c5646;
   border-radius: 0.9rem 0.4rem 0.8rem 0.5rem / 0.5rem 0.8rem 0.4rem 0.9rem; /* a wobbly hand-drawn edge */
   color: #3b372d;
   transition: background-color 0.15s;
+  line-height: normal;
 }
 
 .back {

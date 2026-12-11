@@ -213,6 +213,12 @@ body {
   z-index: 1;
 }
 
+@media (min-width: 997px) {
+  .docs-doc-page article {
+    margin-left: 0.5rem;
+  }
+}
+
 /* Notebook rings along the left edge */
 .docs-doc-page article::before {
   content: '';
