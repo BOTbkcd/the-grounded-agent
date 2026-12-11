@@ -1,7 +1,7 @@
 [project]
 name = "grounded-agent"
 version = "0.0.0"
-description = "Code, experiments and capstones for The Grounded Agent"
+description = "Code and experiments for The Grounded Agent"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "langchain-core==1.8.0",

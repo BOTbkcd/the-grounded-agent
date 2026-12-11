@@ -2,62 +2,78 @@
 slug: /
 sidebar_position: 0
 title: The Grounded Agent
+description: An open-source guide to RAG and agentic AI for backend developers who are new to AI. Plain explanations, small working examples, and an opinion on what to use and when.
 hide_table_of_contents: true
 ---
 
 # The Grounded Agent
 
-**A Practical Guide to RAG and Agentic AI**
+This book is a practical guide to RAG and agentic AI for backend developers moving past toy prompts. Dropping a few documents into a prompt or slapping a search tool onto a model is easy.
+But keeping answers accurate, current, and measurable when inputs get messy is the real engineering problem.
 
-This book shows how to build systems that answer from evidence: retrieval-augmented
-generation (RAG), and agents that use tools and retrieval to get work done. It is
-written for backend developers who are new to AI. If you can read Python and call an
-HTTP API, you have what you need.
+This book is about building systems that can point to their evidence. <Underline>A grounded system answers from sources your code provides and checks</Underline>.
+It comes in two forms, and we cover both:
 
-<Note label="Going deeper on LangGraph">
+- *Retrieval-augmented generation (RAG):* your code searches your documents and puts relevant passages into the prompt before the model answers.
+- *An agent:* a model that chooses which tools to call, inspects what comes back, and decides whether to search again until it has what it needs.
 
-The book uses as much of the LangGraph ecosystem as its topics need. For a more thorough
-tutorial on the whole ecosystem, see [LangChain Academy](https://academy.langchain.com).
 
-</Note>
+## Who it's for
+This book is written for people who already write a bit of code, especially in Python, and want to learn AI without getting lost in hype or math. You do not need prior AI or machine learning experience.
+If you can read small scripts, follow data flowing through functions, and care whether your software actually works, you have enough to start.
 
-Most guides list techniques and stop there. This one picks. Every technique is tried
-on the same data with the same models, as a small worked example or, where the choice
-depends on your data, a measured comparison. Where answers are scored, a baseline with
-no retrieval sits next to the result. Then I tell you what I'd use, when, and what I'd
-skip.
+## Three volumes, one growing system
 
-Those calls come from runs on this book's dataset. Your data may differ, so the
-experiments are there to rerun.
+Each volume adds one part to the same small system. Step through the picture to watch it grow.
 
-## Three volumes
+<StepFigure
+  src="/img/intro/growing-system"
+  alt="A left-to-right flow in three stages. First, a person labeled question sends an arrow to a blue box labeled your code, which calls a violet model and receives an answer, while a green box labeled traces and scores hangs below your code. Second, a green index labeled chunks is added, and your code searches it and passes the matching yellow chunks to the model. Third, the model gets a green box labeled tools and a looping arrow, so it can search again before it answers."
+  caption="The system grows one part per volume: a model call you can measure, then retrieval, then a model that decides what to do next."
+  steps={[
+    'Volume 1: your code calls a model, and every call leaves a trace (a structured record of inputs, outputs, timing, and cost) you can inspect and score.',
+    'Volume 2: your code searches an index first and hands matching chunks (small slices of a document) to the model.',
+    'Volume 3: the model gets tools (functions or actions your code exposes) and decides whether to search again before answering.',
+  ]}
+/>
 
 | Volume | What it covers |
 |---|---|
-| [1. Foundations](./foundations) | How LLM calls behave, the toolkit used everywhere else, and how to measure an LLM system |
-| [2. RAG](./rag) | Parsing, chunking, retrieval, reranking, query techniques, generation and retrieval evaluation |
-| [3. Agents](./agents) | Workflows and agents, tools, memory, human approval, agentic RAG, security and reliability |
+| [1.&nbsp;Foundations](./foundations) | How LLM calls behave, the tools used everywhere else, and how to measure an LLM system |
+| [2.&nbsp;RAG](./rag) | Parsing, chunking, retrieval, reranking, query techniques, generation and retrieval evaluation |
+| [3.&nbsp;Agents](./agents) | Workflows and agents, tools, memory, human approval, agentic RAG, security and reliability |
 
-Start with Volume 1 unless you already trace and evaluate your own LLM calls.
-Volume 3 does not require Volume 2: one command builds the retrieval index it uses.
+Each concept lives in one volume, and the others link to it. Volume 3 reuses Volume 2's retrieval ideas by link instead of repeating them.
 
-## How a topic reads
-
-Topics have no fixed template. Each one takes the shape it needs: an explainer, a
-build-along, an experiment, a look under the hood, field notes from something that
-broke, or a decision guide. Every topic has at least one piece of evidence: a
-number, a trace, an output or a failure.
 
 ## Code
 
-Code comes in three tiers:
+Code snippets you'll see in a lesson will be usually small and would do one thing. But each piece of code comes from a tested file in the repository. 
+You can choose to rerun the code yourself, but you never have to: the page will show the results.
+The system has been built one piece at a time across the lessons rather than as one large project at the end.
 
-1. **Snippets** in the pages. They are pulled from real files that are tested, never
-   typed into the page.
-2. **Experiments** in `experiments/`. Scripts that print the numbers behind each
-   claim. You can rerun them, but you never have to: the pages show the results.
-3. **Capstones.** Two complete projects, one at the end of Volume 2 and one at the end
-   of Volume 3.
+All of the code lives in the book's [GitHub repository](https://github.com/botbkcd/the-grounded-agent): the files behind each snippet, the experiments, and their results.
 
-To run anything, follow the
-[README](https://github.com/botbkcd/the-grounded-agent#run-the-code).
+
+## Where to start
+
+| If you... | Start with |
+|---|---|
+| are new to LLM calls | [Volume 1](./foundations)|
+| already trace and evaluate your own LLM calls | [Volume 2](./rag) |
+| know retrieval and want to build agents | [Volume 3](./agents) |
+
+## But wait…
+
+<Questions>
+<Q ask="Do I have to run the code?">
+
+No. Every page shows its results, so you can read straight through. The code is in the [repository](https://github.com/botbkcd/the-grounded-agent) when you want to change something and see what happens.
+
+</Q>
+<Q ask="I have a different use case. Will the advice still apply?">
+
+Yes. The examples use invented settings so you can follow them without domain knowledge. Where a choice depends on your data, the page gives you a way to measure it on yours, and Volume 1's evaluation topics teach that method. Run that check on your own documents before adopting a technique.
+
+</Q>
+</Questions>
