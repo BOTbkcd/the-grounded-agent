@@ -5,35 +5,35 @@ sidebar_label: Types of RAG
 sidebar_position: 1
 description: Classic, agentic and graph-based RAG are the same loop with one part changed. What each type changes, the question that makes you need it, what it costs, and why to start with the classic loop.
 hide_table_of_contents: true
-draft: true
 last_update:
   date: 2026-12-08
 ---
 
 # Types of RAG
 
-Say MindLume, a counseling clinic, gives its staff an assistant that answers questions from the clinic handbook. A front-desk employee asks, "How soon is an intake form reviewed?" The handbook has one line on it:
+Say MindLume, a counseling clinic, gives its staff an AI assistant that answers questions from the clinic handbook. A front-desk employee asks, `"How soon is an intake form reviewed?"` Assume the Mindlume handbook includes this policy:
 
-```text title="Handbook passage (invented)"
+```text title="Handbook passage"
 Intake forms are reviewed within 2 business days of submission.
 ```
 
-The assistant finds that line, passes it to a model alongside the question, and the model answers, "Within 2 business days."<Aside>MindLume and its handbook are invented for this volume. The handbook text on this page is made up, and none of it is clinical advice.</Aside>
+The assistant finds that line, passes it to a model alongside the question, and the model answers: `"Within 2 business days."`<Aside>MindLume and its handbook are invented for this volume. The handbook text on this page is made up, and none of it is clinical advice.</Aside>
 
-That pattern is *retrieval-augmented generation*, or *RAG*. Before the model answers, your code searches your documents for relevant passages and injects them into the prompt. The model answers from those passages instead of relying on its training memory. As the [hallucination topic](../../foundations/how-llms-behave/hallucination-and-knowledge-cutoffs.mdx) showed, a model answers reliably when the right page sits right in front of it; RAG is how your code finds that page.<Aside>If your entire knowledge base is a five-page handbook, you do not need RAG; you can pass the whole text in the prompt. RAG becomes necessary once your documents exceed what fits comfortably, cheaply, or accurately in a single request.</Aside>
+That pattern is *retrieval-augmented generation*, or *RAG*. Before the model answers, your code searches your documents for relevant passages and puts them into the prompt. The model then answers from those passages instead of relying on its training memory. 
+As we saw in the [hallucination topic](../../foundations/how-llms-behave/hallucination-and-knowledge-cutoffs.mdx), a model answers reliably when the right context is present in front of it; RAG is how we find that relevant context.<Aside>If your entire knowledge base is a five-page handbook, you can directly pass the whole text in the prompt. RAG becomes necessary once your documents exceed what fits cheaply in a single request.</Aside>
 
-[Lewis et al. (2020)](https://arxiv.org/abs/2005.11401) coined the term after pairing a language model with a searchable Wikipedia index. Since then, the pattern has split into distinct architectures. Three are common, and each modifies one part of the basic loop. We will walk through them in the exact order a growing assistant needs them.
+RAG pattern has split into 3 distinct architectures, with each modifying one part of the basic loop. We will walk through them in the order a growing assistant needs them.
 
 ## Classic RAG: search once, then answer
 
-We start with the loop we just saw. First, you slice the handbook into smaller pieces called *chunks*, each a few sentences long. An embedding model converts each chunk into a vector, and your code stores both the chunks and their vectors in an *index* (a vector database collection like the one in the [vector databases topic](../../foundations/the-toolkit/vector-databases.mdx)). This setup runs once, offline, before any user asks a question.<Aside>How to split documents effectively, and which index type to pick, get their own topics later in this volume. For now, treat a chunk as a short slice of a document.</Aside>
+We start with the loop we just saw. First, you split the handbook into smaller pieces called *chunks*, each a few sentences long. An *embedding model* turns each chunk into a *vector*, and your code stores both the chunks and their vectors in an *index* (a searchable collection in a [vector database](../../foundations/the-toolkit/vector-databases.mdx)). This setup runs once, offline, before any user asks a question.<Aside>How to split documents effectively, and which index type to pick, get their own topics later in this volume. For now, treat a chunk as a short slice of a document.</Aside>
 
-When a question arrives, your code embeds it and queries the index once. It grabs the closest-matching chunks (a count you configure up front, typically three to five), injects them into the prompt alongside the question, and lets the model generate an answer. We call this *classic RAG*: one search, followed by one answer. In most vector database SDKs, that chunk count is controlled by a `limit` or `top_k` parameter, much like a SQL `LIMIT` clause.<Aside>Other guides call it basic or naive RAG. This book uses classic.</Aside>
+When a question arrives, your code embeds it and queries the index once. It grabs the closest-matching chunks (a count you configure up front, typically three to five), puts them into the prompt alongside the question, and lets the model generate an answer. We call this *classic RAG*: one search, followed by one answer.<Aside>Classic RAG is sometimes also referred to as basic or naive RAG.</Aside>
 
 <StepFigure
   src="/img/rag/types-of-rag/classic-rag"
   alt="A left-to-right flow. A person labeled question sends an arrow to a blue box labeled your code. An arrow labeled search leads from the box to a database labeled index, with a note under it reading chunks, stored in advance. A dashed green arrow leads from the index to a yellow box labeled matching chunks. An arrow leads on to a model, and a dashed arrow from the model leads down to an oval labeled answer."
-  caption="Classic RAG searches once and answers once. Your code fixes every step in advance."
+  caption="Classic RAG searches once and answers once."
   steps={[
     'Before any question arrives, your code splits the handbook into chunks and stores them in an index.',
     'A question arrives, and your code queries the index once.',
@@ -42,37 +42,42 @@ When a question arrives, your code embeds it and queries the index once. It grab
   ]}
 />
 
-Two constraints define this loop. First, your application code hardcodes every step in advance, so the search count is always one. Second, the model sees only whatever that single search returned.
+The obvious constraint in this loop is that the model only sees whatever that single search through the index returned.
+A single search also assumes the user's question already contains the right words to match the right chunk. If the user asks a vague follow-up or uses a different term than the handbook, classic RAG can miss on the first try.
 
-For many assistants, this pipeline is all you need. Anthropic's guide to [building effective agents](https://www.anthropic.com/engineering/building-effective-agents) notes that for many applications, optimizing single model calls with retrieval "is usually enough". I start every RAG system here, and the rest of this lesson covers the specific failures that force me to add complexity.
+For many assistants, this pipeline is all you need. For many applications, optimizing single model calls with retrieval is usually enough. We start every RAG system here, and the rest of this lesson shows the specific failures that force us to add complexity.
 
-## When one search isn't enough: agentic RAG
 
-Now a harder question: "What happens if a client misses two sessions in a row?" Suppose the handbook holds these two passages:
+## Agentic RAG: when one search isn't enough
+
+Now consider a harder question: `"What happens if a client misses two sessions in a row?"` Suppose the handbook holds these two passages:
 
 ```text title="Handbook passages (invented)"
 Missed sessions: two missed sessions in a row trigger the missed-session procedure in the Outreach policy.
 Outreach policy, missed-session procedure: the therapist calls the client within 1 business day and records the call in the client's file.
 ```
 
-Suppose the handbook contains hundreds of passages, and your search returns the top three. The first passage comes back because its wording closely matches the user's question. The second passage talks about phone calls and client files; its meaning sits far from the question, so the search misses it. The model learns that a procedure exists, but never sees what it requires.
+Suppose the handbook contains hundreds of passages, and your search returns the top three. The first passage comes back because its wording closely matches the user's question. The second passage talks about phone calls and client files; its wording sits far from the question, so the search misses it. The model learns that a procedure exists, but never sees what it requires.
 
 <Q pause ask="Could the code fix this by running a second search with the same question?">
 
-No. Running the same query again returns the exact same chunks. The terms needed to find the second passage ("Outreach policy" and "missed-session procedure") appear only inside the first passage. What to search for next depends on what the first search uncovered, and your code cannot predict that in advance.
+No. Running the same query again returns the same chunks. The terms needed to find the second passage ("Outreach policy" and "missed-session procedure") appear only inside the first passage. What to search for next depends on what the first search uncovered, and your code cannot predict that in advance.
 
 </Q>
 
-Raising the chunk limit is the first fix to try, and it works for simple cases. However, it breaks down when the target passage still ranks below your cutoff, when an answer requires a multi-hop chain of lookups, or when extra chunks bloat the prompt. Writing brittle regex rules to follow cross-references like "Outreach policy" only catches the exact formats you anticipate.
+Raising the limit of how many chunks your search returns (`top_k`or `limit`) is the simplest fix to try first, and it works when the missing passage just missed the cutoff. However, it breaks down when the target passage still ranks below your cutoff or when an answer requires a multi-step chain of lookups.
 
-[Trivedi et al. (2022)](https://arxiv.org/abs/2212.10509) identified this exact bottleneck: a single retrieve-and-read pass fails on multi-step questions because "what to retrieve depends on what has already been derived".
+The main reason behind why a single retrieve-and-read pass fails on multi-step questions is that <Underline>what to retrieve depends on what has already been derived.</Underline>
+The fix is to let the model drive the search loop. 
 
-The remedy is to let the model drive the search loop. In *agentic RAG*, the model searches, inspects the returned chunks, and decides whether to search again with refined terms or write the final answer. Anthropic's guide defines an *agent* as a system where the model dynamically directs its own process and tool use. Here, the process is retrieval, and the search function is a *tool*: the model requests a search in its output, and your code executes it and feeds the results back, just as you saw in the [structured outputs topic](../../foundations/how-llms-behave/structured-outputs.mdx).<Aside>Agents are the main subject of Volume 3, including how you bound and terminate loops like this one.</Aside>
+In *agentic RAG*, the model searches, inspects the returned chunks, and decides whether to search again with refined terms or write the final answer. 
+The model requests a search in its output, and your code runs it and feeds the results back, as we saw in the [structured outputs topic](../../foundations/how-llms-behave/structured-outputs.mdx).<Aside>Agents are the main subject of Volume 3, including how you bound and terminate loops like this one.</Aside>
 
 <StepFigure
   src="/img/rag/types-of-rag/agentic-rag"
   alt="A vertical stack of five cards connected by arrows. A violet card with a model icon reads search: missed sessions. Below it a yellow card with a database icon reads see the Outreach policy. Below that a violet card with a heavier border reads search: Outreach policy, with a dashed gray arrow labeled same words curving from the yellow card to this one. Next a yellow card reads call the client within a day, and a final violet card reads final answer."
   caption="In agentic RAG the model chooses the second search, and takes its words from the first result."
+  imageStyle={{ width: '60%', marginInline: 'auto' }}
   steps={[
     'The model runs its first search using terms from the user\'s question.',
     'The top chunk comes back, pointing to the Outreach policy without explaining it.',
@@ -82,17 +87,17 @@ The remedy is to let the model drive the search loop. In *agentic RAG*, the mode
   ]}
 />
 
-Compare this flow with the classic loop. The underlying vector index is identical; the only architectural change is that the model, rather than hardcoded application logic, decides how many searches to run and what query each one uses.
+Compare this flow with the classic loop. The underlying index is identical; the only architectural change is that the model, rather than hardcoded application logic, decides how many searches to run and what to query at each stage.
 
-That flexibility carries a direct cost. Every extra search triggers another model call, and each call replays the growing conversation history, expanding your input token count. The [tokens topic](../../foundations/how-llms-behave/tokens-and-context-windows.mdx) breaks down that math. As Anthropic's guide summarizes, agentic systems trade higher latency and cost for better task performance.
+That flexibility carries a direct cost. Every extra search triggers another model call, and each call adds to the growing conversation and tool-result history, expanding your input token count. The [tokens topic](../../foundations/how-llms-behave/tokens-and-context-windows.mdx) breaks down that math. Agentic systems trade higher latency and cost for better task performance.
 
-I add agentic retrieval only when evaluation shows this exact failure mode: the second search requires terms discovered in the first result.<Aside>In production, never give an agent an unbounded loop. Always enforce a hard iteration cap (such as `max_steps` or LangGraph's `recursion_limit`) so a stuck search fails gracefully instead of burning through your token budget.</Aside>
+Add agentic retrieval only when evaluation shows a single search cannot get enough context to answer reliably.<Aside>Always enforce a hard iteration cap so a stuck search fails gracefully instead of burning through your token budget.</Aside>
 
-## Questions about the whole collection: graph-based RAG
+## Graph RAG: questions about the whole collection
 
-Consider one final question. The clinic lead asks, "What themes come up most in our staff meeting summaries?" Suppose MindLume has 300 weekly summaries, split into chunks and stored in an index.<Aside>These summaries are invented and anonymized. Real clinical notes require strict privacy scrubbing before indexing, and this book never uses them.</Aside>
+Consider one final question. The clinic lead asks, "What themes come up most in our staff meeting summaries?" Suppose MindLume has 300 weekly summaries, split into chunks and stored in an index.
 
-Classic RAG returns only the top few chunks, say three. Each chunk captures a fragment of a single meeting, so the model reports the themes of three meetings as if they represented all 300. No individual chunk holds the answer because the answer exists only across the entire dataset.
+Classic RAG returns only the top few chunks, say three. Each chunk captures a fragment of a single meeting, so the model reports the themes of three meetings as if they represented all 300. No single chunk holds the answer because the answer exists only across the entire collection.
 
 <Figure
   src="/img/rag/types-of-rag/top-k-misses.svg"
@@ -101,9 +106,11 @@ Classic RAG returns only the top few chunks, say three. Each chunk captures a fr
   imageStyle={{ width: '80%', marginInline: 'auto' }}
 />
 
-Microsoft's [GraphRAG paper](https://arxiv.org/abs/2404.16130) (Edge et al., 2024) highlights this limitation: vector RAG "fails on global questions directed at an entire text corpus", citing "What are the main themes in the dataset?" as a prime example. Vector search excels when the answer lives inside a small handful of records, not when it spans the whole corpus.
+Vector search fails on global questions directed at an entire text corpus. Similarity search over chunks works well when the answer lives inside a small handful of records, not when it spans the whole collection.
 
-*Graph RAG* changes what you build during indexing. Before any user asks a question, a model reads every chunk and extracts the *entities* it mentions (people, places, policies, concepts) along with the relationships between them. Stored as nodes and edges, this structure forms a *knowledge graph*. A clustering algorithm then partitions the graph into *communities* (groups of densely connected entities), and the model generates a written summary for each community.<Aside>In practice, pipelines often use graph-partitioning algorithms like Leiden to cluster nodes that share dense connections, much like grouping tightly coupled microservices into modules.</Aside>
+*Graph RAG* changes what you build during indexing. Before any question is asked, a model reads every chunk and extracts the *entities* it mentions (people, places, policies, concepts) along with the relationships between them. Stored as nodes and edges, this structure forms a *knowledge graph*. 
+
+A clustering algorithm then groups the graph into *communities* (clusters of densely connected entities), and the model writes a summary for each community.
 
 <StepFigure
   src="/img/rag/types-of-rag/graph-index"
@@ -117,13 +124,9 @@ Microsoft's [GraphRAG paper](https://arxiv.org/abs/2404.16130) (Edge et al., 202
   ]}
 />
 
-In the GraphRAG paper's pipeline, the model generates a partial answer from each community summary and then merges those partial answers into one final response. That map-reduce step is how a corpus-wide question gets answered completely, and why a single query still requires multiple model calls.
+The model generates a partial answer from each community summary and then merges those partial answers into one response. That *map-reduce* pattern (splitting work across items, then combining the partial results) is how a corpus-wide question gets answered completely, and why a single query still requires multiple model calls.<Aside>In practice, instead of mapping over all community summaries, a cheap, fast model first rates which top-level communities are relevant before running map-reduce.</Aside>
 
-You could skip building the graph and feed all 300 meeting summaries to a model at query time. The paper tested that baseline and found that querying precomputed community summaries consumed far fewer context tokens. Because the summaries are generated once during indexing, repeated user questions do not pay to re-read the raw corpus.
-
-The extracted links also solve multi-hop relational queries. A question like "Which therapists see teenagers and offer evening sessions?" becomes a graph traversal: follow the `sees` and `offers` edges from each therapist node. Microsoft's [GraphRAG documentation](https://microsoft.github.io/graphrag/) calls this "connecting the dots" across scattered records. Of course, if those facts already live in structured database tables, run a SQL query instead; a knowledge graph earns its keep only when relationships are buried inside unstructured prose across many documents, and its accuracy remains capped by how reliably the model extracts them.
-
-With Graph RAG, the heavy cost lands upfront, before the first user question. Every chunk must pass through an LLM, and generating community summaries adds even more calls. A handbook the size of MindLume's does not warrant this machinery. I reach for a graph index only when users ask global questions about the entire dataset, or relational questions spanning dozens of unstructured documents. The graph-based RAG topic later in this volume compares full GraphRAG with lighter alternatives.<Aside>In the original paper, indexing a corpus of roughly one million tokens took 281 minutes using GPT-4 Turbo in 2024. Models and throughput continue to improve, so treat that figure purely as an order-of-magnitude warning.</Aside>
+With Graph RAG, the heavy cost lands upfront, before the first user question. Every chunk must pass through a model, and generating community summaries adds even more calls. A handbook the size of MindLume's does not need this machinery. We should reach for a graph index only when users ask global questions about the entire collection, or relational questions spanning dozens of unstructured documents.
 
 ## Where the extra work goes
 
@@ -132,17 +135,18 @@ Put all three patterns side by side, and the core architectural difference is *w
 <Figure
   src="/img/rag/types-of-rag/where-the-work-goes.svg"
   alt="A grid with two columns, before any question and each question, and three rows, classic, agentic and graph. Each dot is one chat-model call. Classic has no dots before a question and one dot per question. Agentic has no dots before a question and three dots in a highlighted cell per question. Graph has a highlighted block of twenty-four dots before any question and four dots in a highlighted cell per question."
-  caption="Agentic RAG adds model calls to every question. Graph RAG adds a great many before the first question, and answering a whole-collection question takes several more. The dots are illustrative counts, not measurements."
+  caption="The dots are illustrative counts, not measurements."
   imageStyle={{ width: '85%', marginInline: 'auto' }}
 />
 
-Classic RAG requires zero chat-model calls during indexing (only the embedding calls every approach shares) and makes a single chat-model call per question. Agentic RAG reuses the same index and spends extra model calls at query time, scaled by how many searches the model decides to run. Graph RAG front-loads heavy LLM calls before the first question ever arrives, and global queries still spend several map-reduce calls at runtime.
+Classic RAG requires zero chat-model calls during indexing (only the embedding calls every approach shares) and makes a single chat-model call per question. Agentic RAG reuses the same index and spends extra model calls at query time, scaled by how many searches the model decides to run. Graph RAG front-loads heavy model calls before the first question ever arrives, and global queries still spend several map-reduce calls at runtime.
 
-| If your questions look like | Start with |
-|---|---|
-| One passage holds the answer | Classic RAG |
-| The next search needs words from an earlier result | Agentic RAG |
-| The answer is spread across the collection, or follows links between documents | Graph RAG |
+
+| What your question needs | Start with |
+| --- | --- |
+| A single relevant passage | Classic RAG |
+| Follow-up terms from a first search | Agentic RAG |
+| Synthesis across the corpus or linked entities | Graph RAG |
 
 Start with classic RAG and log the questions it fails on in a [golden set](../../foundations/measuring-llm-systems/building-a-golden-set.mdx). <Underline>Add a more complex RAG type only when you can name the exact failure mode it fixes.</Underline>
 
@@ -150,33 +154,16 @@ Start with classic RAG and log the questions it fails on in a [golden set](../..
 
 <Questions>
 
-<Q ask="Can I combine them?">
-
-Yes. Under the hood, these three patterns vary along two independent axes: *what* you index (raw text chunks versus an extracted knowledge graph) and *who* controls the search loop (deterministic code versus an LLM agent). An agent querying a graph index combines both choices. Because each axis adds latency and token cost, introduce one change at a time, verify that it fixes your target failure in evaluation, and only then consider the second.
-
-</Q>
-
-<Q ask="Do I have to pick a type before I start?">
-
-No. Every pattern starts by splitting documents into chunks and generating embeddings. Agentic RAG queries the exact same vector index as classic RAG, and a knowledge graph is simply a secondary index built from those same chunks. Build classic RAG first; all of your chunking and ingestion pipeline carries forward.
-
-</Q>
 
 <Q ask="Is graph RAG the same as a graph database?">
 
-No. A graph database (such as Neo4j) is a storage engine for nodes and edges. Graph RAG is an indexing and retrieval pipeline: an LLM extracts entities and relationships from prose, a clustering algorithm groups them into communities, and an LLM summarizes each community. Where you persist that graph (a dedicated graph database, relational tables, or flat Parquet files) is a separate infrastructure decision.
+No. A graph database (such as Neo4j) is a storage engine for nodes and edges. Graph RAG is an indexing and retrieval pipeline. Where you store that graph (a graph database, relational tables, or flat files) is a separate storage choice.
 
 </Q>
 
 <Q ask="What happens when the handbook changes?">
 
-In classic RAG, you re-chunk and re-embed the modified documents and upsert their vectors into the index. Because agentic RAG queries that same index, it requires zero extra work. A graph index, however, must also update its entities, community clusters, and summaries; how cheaply you can run incremental updates depends on your graph tooling. Volume 2 covers keeping vector indexes fresh, and the graph-based RAG topic covers updating graphs.
-
-</Q>
-
-<Q ask="Where do Self-RAG and corrective RAG fit?">
-
-This book groups both patterns under agentic RAG because both use model judgments about retrieved chunks to steer the next step. [Self-RAG](https://arxiv.org/abs/2310.11511) (Asai et al., 2023) fine-tunes a model to retrieve only when necessary and to self-critique the passages it pulls back. [Corrective RAG](https://arxiv.org/abs/2401.15884) (Yan et al., 2024) scores retrieved chunks with a lightweight evaluator and falls back to web search when local results look weak. Master the core agentic loop first; Volume 3 covers both variations.
+In classic & agentic RAG, you re-chunk and re-embed the changed documents and update their entries in the index. A graph index, however, must also update its entities, community clusters, and summaries; how cheaply you can run incremental updates depends on your tooling.
 
 </Q>
 
