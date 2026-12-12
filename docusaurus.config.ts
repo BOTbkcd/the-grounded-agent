@@ -85,7 +85,8 @@ const config: Config = {
                   item.link?.type === 'doc' &&
                   linkedDocIds.has(item.link.id)
                 ) {
-                  item.items.unshift({type: 'doc', id: item.link.id});
+                  // Keep the child link visible without adding a duplicate pagination entry.
+                  item.items.unshift({type: 'ref', id: item.link.id});
                 }
                 restoreLinkedDocs(item.items);
               }
