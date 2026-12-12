@@ -234,7 +234,7 @@ function RoughMark({
     svg.style.left = '0';
     svg.style.overflow = 'visible';
     svg.style.pointerEvents = 'none';
-    svg.style.width = '100px';
+    svg.style.width = '1px';
     svg.style.height = '100px';
 
     // The SVG lives inside the marked span (which is position: relative), so it
@@ -251,6 +251,8 @@ function RoughMark({
         .map((r) => ({x: r.left - svgBounds.left, y: r.top - svgBounds.top, w: r.width, h: r.height}))
         .filter((r) => r.w > 0 && r.h > 0);
       if (!rects.length) return;
+      const rightmostMarkEdge = Math.max(...rects.map((rect) => rect.x + rect.w));
+      svg.style.width = `${Math.max(1, Math.ceil(rightmostMarkEdge + 4))}px`;
       if (withAnimation) ensureKeyframe();
       const totalWidth = rects.reduce((s, r) => s + r.w, 0);
       const underlineOffset = el.closest('h1') && rects.length > 1 ? 0 : 3;

@@ -58,6 +58,7 @@ export default function StepFigure({src, alt, caption, steps, imageStyle}: Props
             alt={i === 0 ? alt : ''}
             aria-hidden={i !== step}
             loading="lazy"
+            onClick={() => dialogRef.current?.showModal()}
           />
         ))}
       </div>

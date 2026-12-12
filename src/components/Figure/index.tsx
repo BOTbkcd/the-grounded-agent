@@ -27,7 +27,14 @@ export default function Figure({src, alt, caption, imageStyle}: Props): ReactNod
         onClick={() => dialogRef.current?.showModal()}>
         <img className={styles.zoomIcon} src={zoomIconSrc} alt="" />
       </button>
-      <img className={styles.image} style={imageStyle} src={imageSrc} alt={alt} loading="lazy" />
+      <img
+        className={styles.image}
+        style={imageStyle}
+        src={imageSrc}
+        alt={alt}
+        loading="lazy"
+        onClick={() => dialogRef.current?.showModal()}
+      />
       <dialog
         ref={dialogRef}
         className={styles.zoom}
