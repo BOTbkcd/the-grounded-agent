@@ -184,6 +184,12 @@
   --ifm-font-family-monospace: 'Fira Code', 'Cascadia Code', 'Consolas', ui-monospace, monospace;
 }
 
+@media (max-width: 600px) {
+  .breadcrumbs__link {
+    padding-block: 0.125rem;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Base typography
    --------------------------------------------------------------------------- */
